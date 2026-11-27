@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="daylight"],
+[data-theme="warm-daylight"] {
+  --bg-page: #faf8f5;
+  --bg-primary: #faf8f5;
+  --bg-card: #ffffff;
+  --bg-panel: #f3efe8;
+  --bg-subtle: #f3efe8;
+  --text-primary: #1c1917;
+  --text-secondary: #57534e;
+  --border-color: #e7e2d8;
+  --accent-primary: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: #ccfbf1;
+  --card-shadow: 0 4px 20px rgba(28, 25, 23, 0.05);
+}
+
+[data-theme="evening"] {
+  --bg-page: #181615;
+  --bg-primary: #181615;
+  --bg-card: #221f1d;
+  --bg-panel: #221f1d;
+  --bg-subtle: #2b2724;
+  --text-primary: #f5f2eb;
+  --text-secondary: #a8a29e;
+  --border-color: #36312d;
+  --accent-primary: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="futuristic"] {
+  --bg-page: #080c14;
+  --bg-primary: #080c14;
+  --bg-card: #0f172a;
+  --bg-panel: #0f172a;
+  --bg-subtle: #162036;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --border-color: #1e293b;
+  --accent-primary: #06b6d4;
+  --accent-hover: #22d3ee;
+  --accent-soft: rgba(6, 182, 212, 0.16);
+  --card-shadow: 0 0 24px rgba(6, 182, 212, 0.12);
+}
+
+[data-theme="simple"] {
+  --bg-page: #f8f9fa;
+  --bg-primary: #f8f9fa;
+  --bg-card: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-subtle: #f1f3f5;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+  --border-color: #d1d5db;
+  --accent-primary: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #dbeafe;
+  --card-shadow: none;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+[data-theme="simple"] * {
+  box-shadow: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-shimmer-sweep {
+  animation: shimmer-sweep 2s infinite linear;
+}
+/* === TradeaiWorkSpace Obsidian Guided Algo Studio Utilities === */
+.cyber-panel {
+  background: linear-gradient(165deg, rgba(14, 22, 38, 0.92) 0%, rgba(7, 12, 22, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.75);
+}
+
+.choice-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(9, 14, 26, 0.92) 100%);
+  border: 1px solid rgba(51, 65, 85, 0.65);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choice-card:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -10px rgba(6, 182, 212, 0.22);
+}
+
+.choice-card.selected {
+  background: linear-gradient(165deg, rgba(6, 182, 212, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border-color: rgba(34, 211, 238, 0.85);
+  box-shadow: 0 0 28px -6px rgba(34, 211, 238, 0.35), inset 0 0 14px rgba(34, 211, 238, 0.08);
+}
+
+.bg-dot-matrix {
+  background-color: #050912;
+  background-image:
+    radial-gradient(rgba(34, 211, 238, 0.20) 1px, transparent 1px),
+    radial-gradient(rgba(16, 185, 129, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px, 60px 60px;
+  background-position: 0 0, 10px 10px;
+}
+
+@keyframes pulseFlow {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.circuit-line {
+  stroke-dasharray: 6 6;
+  animation: pulseFlow 1.3s linear infinite;
+}
+
+.obsidian-grid-bg {
+  background-color: #04070d;
+  background-image:
+    radial-gradient(circle at 14% 0%, rgba(16, 185, 129, 0.08), transparent 38%),
+    radial-gradient(circle at 86% 4%, rgba(6, 182, 212, 0.10), transparent 42%),
+    radial-gradient(circle at 50% 96%, rgba(99, 102, 241, 0.07), transparent 45%),
+    linear-gradient(to right, rgba(30, 41, 59, 0.20) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.20) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* === TradeaiWorkSpace Obsidian Guided Algo Studio Utilities === */
+.cyber-panel {
+  background: linear-gradient(165deg, rgba(14, 22, 38, 0.92) 0%, rgba(7, 12, 22, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.75);
+}
+
+.choice-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(9, 14, 26, 0.92) 100%);
+  border: 1px solid rgba(51, 65, 85, 0.65);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choice-card:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -10px rgba(6, 182, 212, 0.22);
+}
+
+.choice-card.selected {
+  background: linear-gradient(165deg, rgba(6, 182, 212, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border-color: rgba(34, 211, 238, 0.85);
+  box-shadow: 0 0 28px -6px rgba(34, 211, 238, 0.35), inset 0 0 14px rgba(34, 211, 238, 0.08);
+}
+
+.bg-dot-matrix {
+  background-color: #050912;
+  background-image:
+    radial-gradient(rgba(34, 211, 238, 0.20) 1px, transparent 1px),
+    radial-gradient(rgba(16, 185, 129, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px, 60px 60px;
+  background-position: 0 0, 10px 10px;
+}
+
+@keyframes pulseFlow {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.circuit-line {
+  stroke-dasharray: 6 6;
+  animation: pulseFlow 1.3s linear infinite;
+}
+
+.obsidian-grid-bg {
+  background-color: #04070d;
+  background-image:
+    radial-gradient(circle at 14% 0%, rgba(16, 185, 129, 0.08), transparent 38%),
+    radial-gradient(circle at 86% 4%, rgba(6, 182, 212, 0.10), transparent 42%),
+    radial-gradient(circle at 50% 96%, rgba(99, 102, 241, 0.07), transparent 45%),
+    linear-gradient(to right, rgba(30, 41, 59, 0.20) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.20) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* === TradeaiWorkSpace Obsidian Guided Algo Studio Utilities === */
+.cyber-panel {
+  background: linear-gradient(165deg, rgba(14, 22, 38, 0.92) 0%, rgba(7, 12, 22, 0.96) 100%);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.75);
+}
+
+.choice-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(9, 14, 26, 0.92) 100%);
+  border: 1px solid rgba(51, 65, 85, 0.65);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.choice-card:hover {
+  border-color: rgba(34, 211, 238, 0.55);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px -10px rgba(6, 182, 212, 0.22);
+}
+
+.choice-card.selected {
+  background: linear-gradient(165deg, rgba(6, 182, 212, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border-color: rgba(34, 211, 238, 0.85);
+  box-shadow: 0 0 28px -6px rgba(34, 211, 238, 0.35), inset 0 0 14px rgba(34, 211, 238, 0.08);
+}
+
+.bg-dot-matrix {
+  background-color: #050912;
+  background-image:
+    radial-gradient(rgba(34, 211, 238, 0.20) 1px, transparent 1px),
+    radial-gradient(rgba(16, 185, 129, 0.11) 1px, transparent 1px);
+  background-size: 20px 20px, 60px 60px;
+  background-position: 0 0, 10px 10px;
+}
+
+@keyframes pulseFlow {
+  0% { stroke-dashoffset: 24; }
+  100% { stroke-dashoffset: 0; }
+}
+
+.circuit-line {
+  stroke-dasharray: 6 6;
+  animation: pulseFlow 1.3s linear infinite;
+}
+
+.obsidian-grid-bg {
+  background-color: #04070d;
+  background-image:
+    radial-gradient(circle at 14% 0%, rgba(16, 185, 129, 0.08), transparent 38%),
+    radial-gradient(circle at 86% 4%, rgba(6, 182, 212, 0.10), transparent 42%),
+    radial-gradient(circle at 50% 96%, rgba(99, 102, 241, 0.07), transparent 45%),
+    linear-gradient(to right, rgba(30, 41, 59, 0.20) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.20) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
