@@ -1,5 +1,111 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
+import { ParsedStrategySchema, type ParsedStrategy } from "@/types/strategy";
+import type { Node, Edge } from "@xyflow/react";
+
+function buildReactFlowGraph(strategy: ParsedStrategy): {
+  nodes: Node[];
+  edges: Edge[];
+} {
+  const nodes: Node[] = [];
+  const edges: Edge[] = [];
+
+  // 1. Source / Context Node
+  nodes.push({
+    id: "node-context",
+    type: "default",
+    position: { x: 40, y: 160 },
+    data: {
+      label: `${strategy.symbol} (${strategy.timeframe}) | Combinator: ${strategy.logicCombinator}`,
+      category: "CONTEXT",
+    },
+  });
+
+  // 2. Entry Condition Nodes (Long & Short)
+  const entryRules = [
+    ...strategy.entryLong.map((r) => ({ ...r, side: "BUY" as const })),
+    ...strategy.entryShort.map((r) => ({ ...r, side: "SELL" as const })),
+  ];
+
+  entryRules.forEach((rule, idx) => {
+    const nodeId = `node-entry-${rule.id || idx + 1}`;
+    const targetText =
+      typeof rule.compareTo === "number"
+        ? String(rule.compareTo)
+        : rule.compareTo.source;
+
+    nodes.push({
+      id: nodeId,
+      type: "default",
+      position: rule.position ?? { x: 340, y: 60 + idx * 120 },
+      data: {
+        label: `[${rule.side}] ${rule.indicator}(${rule.params.period}) ${rule.operator} ${targetText}`,
+        category: "ENTRY",
+        rule,
+      },
+    });
+
+    edges.push({
+      id: `edge-ctx-${nodeId}`,
+      source: "node-context",
+      target: nodeId,
+      animated: true,
+    });
+
+    edges.push({
+      id: `edge-${nodeId}-signal`,
+      source: nodeId,
+      target: "node-signal",
+      animated: true,
+    });
+  });
+
+  // 3. Signal Execution Node
+  nodes.push({
+    id: "node-signal",
+    type: "default",
+    position: { x: 680, y: 160 },
+    data: {
+      label: `Execute Signal (${strategy.logicCombinator}) | Lot: ${strategy.risk.lotSize}`,
+      category: "SIGNAL",
+    },
+  });
+
+  // 4. Exit & SL/TP Node
+  nodes.push({
+    id: "node-exit",
+    type: "default",
+    position: { x: 1000, y: 80 },
+    data: {
+      label: `SL: ${strategy.risk.stopLossPips} pips | TP: ${strategy.risk.takeProfitPips} pips`,
+      category: "EXIT",
+    },
+  });
+  edges.push({
+    id: "edge-signal-exit",
+    source: "node-signal",
+    target: "node-exit",
+  });
+
+  // 5. Non-Custodial 1%–15% Drawdown Guard Node (Alert-Only, Never Auto-Close)
+  nodes.push({
+    id: "node-risk-guard",
+    type: "default",
+    position: { x: 1000, y: 240 },
+    data: {
+      label: `Non-Custodial Drawdown Guard: ${strategy.risk.riskAlertPct}% (Alert & Pause New Entries Only)`,
+      category: "RISK_GUARD",
+      forceCloseOpenPositions: false,
+    },
+  });
+  edges.push({
+    id: "edge-signal-guard",
+    source: "node-signal",
+    target: "node-risk-guard",
+  });
+
+  return { nodes, edges };
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,40 +122,98 @@ export async function POST(req: NextRequest) {
       httpOptions: { apiVersion: "v1beta" },
     });
 
-    const {
-      url,
-      promptText,
-      imageBase64,
-      imageMimeType,
-      robotName,
-      drawdownAlertPct,
-      spreadGuard,
-      sessionGuard,
-    } = await req.json();
+    const body = await req.json();
+    const userPrompt = body.prompt || body.promptText || "";
+    const url = body.url || "";
+    const alertPct = Math.min(
+      15,
+      Math.max(1, Number(body.drawdownAlertPct) || 5)
+    );
 
-    const safeBotName =
-      (robotName || "MyFirstBot_v1").replace(/[^a-zA-Z0-9_]/g, "_") ||
-      "MyFirstBot_v1";
-    const alertPct = Math.min(15, Math.max(1, Number(drawdownAlertPct) || 5));
+    const ruleSchema = {
+      type: Type.OBJECT,
+      properties: {
+        id: { type: Type.STRING },
+        label: { type: Type.STRING },
+        indicator: {
+          type: Type.STRING,
+          enum: [
+            "EMA",
+            "SMA",
+            "RSI",
+            "MACD",
+            "BBANDS",
+            "ADX",
+            "ATR",
+            "PSAR",
+            "ICHIMOKU",
+            "LINEAR_REG",
+          ],
+        },
+        params: {
+          type: Type.OBJECT,
+          properties: {
+            period: { type: Type.INTEGER },
+            appliedPrice: {
+              type: Type.STRING,
+              enum: ["CLOSE", "OPEN", "HIGH", "LOW", "MEDIAN", "TYPICAL"],
+            },
+            shift: { type: Type.INTEGER },
+          },
+          required: ["period"],
+        },
+        operator: {
+          type: Type.STRING,
+          enum: [
+            "CROSSES_ABOVE",
+            "CROSSES_BELOW",
+            "GREATER_THAN",
+            "LESS_THAN",
+            "EQUALS",
+          ],
+        },
+        compareToNumber: { type: Type.NUMBER },
+        compareToSource: {
+          type: Type.STRING,
+          enum: [
+            "NONE",
+            "PRICE_CLOSE",
+            "PRICE_OPEN",
+            "PRICE_HIGH",
+            "PRICE_LOW",
+            "EMA",
+            "SMA",
+            "BBANDS_UPPER",
+            "BBANDS_MIDDLE",
+            "BBANDS_LOWER",
+            "MACD_MAIN",
+            "MACD_SIGNAL",
+            "ICHIMOKU_TENKAN",
+            "ICHIMOKU_KIJUN",
+          ],
+        },
+        compareToPeriod: { type: Type.INTEGER },
+      },
+      required: ["id", "indicator", "params", "operator", "compareToSource"],
+    };
 
-    const contents: any[] = [
+    const contents: Array<Record<string, unknown>> = [
       {
-        text: `You are an expert algorithmic trading engineer for TradeaiWorkspace LLC.
-Extract a non-custodial trading strategy configuration from the user input AND generate clean, runnable starter source code for both TradingView Pine Script v6 and MetaTrader 5 (MQL5).
-
-STRICT NON-CUSTODIAL & SAFETY RULES:
-1. Never auto-close open positions on account drawdown. Always map drawdown protection to a notification/email alert threshold between 1% and 15% (default ${alertPct}%).
-2. In pineCode: Start with //@version=6, use strategy("${safeBotName}", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=1.0), implement the exact indicators and entry/exit conditions described by the user, and use strategy.entry() and strategy.exit() with stop/limit levels (never mix relative loss/profit and absolute stop/limit on the same exit side). Include inputs for drawdownAlertPct (${alertPct.toFixed(1)}), useSpreadGuard (${Boolean(spreadGuard)}), and useSessionGuard (${Boolean(sessionGuard)}).
-3. In mql5Code: Include #property strict and #include <Trade/Trade.mqh>, create indicator handles in OnInit() and release them in OnDeinit(), check new bar execution, implement the exact entry/exit rules using CTrade (trade.Buy / trade.Sell with SL/TP), and include the alert-only drawdown SendNotification() check at ${alertPct.toFixed(1)}% without calling PositionClose().
+        text: `Extract a structured trading strategy matching ParsedStrategySchema.
+Rules:
+- Use shift: 1 on closed bars to prevent repainting.
+- Clamp riskAlertPct strictly between 1 and 15 (default ${alertPct}). Never auto-close open positions on drawdown.
+- If the user's description is vague and lacks clear mechanical indicator conditions, leave entryLong and entryShort empty so it is flagged as a draft.
+- When comparing an indicator to another indicator or price (e.g., EMA 20 crosses EMA 50), set compareToSource to "EMA" and compareToPeriod to 50. When comparing to a fixed number (e.g., RSI < 70), set compareToSource to "NONE" and compareToNumber to 70.
 
 Source URL: ${url || "None"}
-Description: ${promptText || "None"}`,
+Strategy Description: ${userPrompt}`,
       },
     ];
 
-    if (imageBase64 && imageMimeType) {
+    if (body.imageBase64 && body.imageMimeType) {
       contents.push({
-        inlineData: { data: imageBase64, mimeType: imageMimeType },
+        inlineData: { data: body.imageBase64, mimeType: body.imageMimeType },
       });
     }
 
@@ -61,39 +225,104 @@ Description: ${promptText || "None"}`,
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            targetSymbol: { type: Type.STRING },
-            timeframe: { type: Type.STRING },
-            entrySignal: { type: Type.STRING },
-            exitRule: { type: Type.STRING },
-            indicators: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
+            name: { type: Type.STRING },
+            description: { type: Type.STRING },
+            symbol: { type: Type.STRING },
+            timeframe: {
+              type: Type.STRING,
+              enum: ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"],
             },
-            alertThresholdPct: { type: Type.NUMBER },
-            pineCode: { type: Type.STRING },
-            mql5Code: { type: Type.STRING },
+            logicCombinator: { type: Type.STRING, enum: ["AND", "OR"] },
+            entryLong: { type: Type.ARRAY, items: ruleSchema },
+            entryShort: { type: Type.ARRAY, items: ruleSchema },
+            exitLong: { type: Type.ARRAY, items: ruleSchema },
+            exitShort: { type: Type.ARRAY, items: ruleSchema },
+            risk: {
+              type: Type.OBJECT,
+              properties: {
+                lotSize: { type: Type.NUMBER },
+                takeProfitPips: { type: Type.NUMBER },
+                stopLossPips: { type: Type.NUMBER },
+                trailingStopPips: { type: Type.NUMBER },
+                maxSpreadPips: { type: Type.NUMBER },
+                riskAlertPct: { type: Type.NUMBER },
+                notifyEmail: { type: Type.BOOLEAN },
+                notifyPush: { type: Type.BOOLEAN },
+              },
+              required: ["takeProfitPips", "stopLossPips", "riskAlertPct"],
+            },
           },
           required: [
-            "targetSymbol",
+            "name",
+            "symbol",
             "timeframe",
-            "entrySignal",
-            "exitRule",
-            "indicators",
-            "alertThresholdPct",
-            "pineCode",
-            "mql5Code",
+            "logicCombinator",
+            "entryLong",
+            "entryShort",
+            "risk",
           ],
         },
       },
     });
 
-    const parsed = JSON.parse(response.text || "{}");
-    parsed.alertThresholdPct = Math.min(
-      15,
-      Math.max(1, Number(parsed.alertThresholdPct) || alertPct)
-    );
+    const raw = JSON.parse(response.text || "{}");
 
-    return NextResponse.json(parsed);
+    const normalizeRules = (rules: Array<Record<string, unknown>> = []) =>
+      rules.map((r, i) => ({
+        id: String(r.id || `rule-${i + 1}`),
+        label: r.label ? String(r.label) : undefined,
+        indicator: r.indicator,
+        params: r.params,
+        operator: r.operator,
+        compareTo:
+          r.compareToSource && r.compareToSource !== "NONE"
+            ? {
+                source: r.compareToSource,
+                params: r.compareToPeriod
+                  ? { period: Number(r.compareToPeriod) }
+                  : undefined,
+              }
+            : Number(r.compareToNumber ?? 50),
+      }));
+
+    const candidate = {
+      ...raw,
+      entryLong: normalizeRules(raw.entryLong),
+      entryShort: normalizeRules(raw.entryShort),
+      exitLong: normalizeRules(raw.exitLong),
+      exitShort: normalizeRules(raw.exitShort),
+      risk: {
+        ...raw.risk,
+        riskAlertPct: Math.min(
+          15,
+          Math.max(1, Number(raw.risk?.riskAlertPct) || alertPct)
+        ),
+      },
+    };
+
+    const validated = ParsedStrategySchema.safeParse(candidate);
+    if (!validated.success) {
+      return NextResponse.json(
+        {
+          error: "Strategy failed schema validation",
+          details: validated.error.issues,
+        },
+        { status: 422 }
+      );
+    }
+
+    const strategy = validated.data;
+    const hasEntryRules =
+      strategy.entryLong.length > 0 || strategy.entryShort.length > 0;
+    const { nodes, edges } = buildReactFlowGraph(strategy);
+
+    return NextResponse.json({
+      strategy,
+      nodes,
+      edges,
+      readinessStatus: hasEntryRules ? "VERIFIED_COMPLETE" : "CONCEPT_DRAFT",
+      canCompileCode: hasEntryRules,
+    });
   } catch (err: unknown) {
     console.error("Parse strategy error:", err);
     const message =

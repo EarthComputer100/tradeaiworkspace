@@ -5,7 +5,8 @@ import { z } from "zod";
 import { createClient } from "@/utils/supabase/client";
 import { SubscriptionTierEnum } from "@/lib/schemas/strategyPreset";
 import { generatePineScriptV6 } from "@/lib/compilers/pineScriptGenerator";
-
+import { generateMql5Code } from "@/lib/compilers/mql5Generator";
+import StrategyCanvas from "@/components/StrategyCanvas";
 type SubscriptionTier = z.infer<typeof SubscriptionTierEnum>;
 
 const MARKETS = [
@@ -84,7 +85,7 @@ export default function TradeaiWorkSpaceStudio() {
   const [mainView, setMainView] = useState<"builder" | "howto">("builder");
   const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [experienceMode, setExperienceMode] = useState<"beginner" | "expert">("beginner");
-  const [canvasView, setCanvasView] = useState<"graph" | "inputs">("graph");
+  const [canvasView, setCanvasView] = useState<"graph" | "freeform" | "inputs">("graph");
 
   // Source Importer & Presets
   const [showAllPresets, setShowAllPresets] = useState(false);
@@ -128,7 +129,7 @@ export default function TradeaiWorkSpaceStudio() {
   const [proModalOpen, setProModalOpen] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiInput, setAiInput] = useState("");
-  const [aiMessages, setAiMessages] = useState<{ sender: "ai" | "user"; text: string }[]>([
+  const [aiMessages, setAiMessages] = useState<{ sender: "ai" | "user"; text: string; ticketId?: string | null; originalIssue?: string; escalated?: boolean }[]>([
     {
       sender: "ai",
       text: "Hi! I am your TradeaiWorkSpace AI Co-Pilot. Ask me anything about your robot’s Trend Detector, Noise Protection filter, or non-custodial drawdown alerts.",
@@ -448,35 +449,92 @@ export default function TradeaiWorkSpaceStudio() {
     userIdWatermark: "tws_preview",
   });
 
-  const previewMql5Code = `//+------------------------------------------------------------------+
-//| TradeaiWorkSpace — Non-Custodial Guided Expert Advisor           |
-//| Symbol: ${activeMarket.ticker} | Timeframe: ${timeframe} | Plan: ${liveTier.toUpperCase()}              |
-//+------------------------------------------------------------------+
-#property strict
-#include <Trade\\Trade.mqh>
+  const previewMql5Code = generateMql5Code(buildCompilerConfig(), {
+    strategyName: customRobotName,
+  });
 
-input double InpRiskPerTradePct  = 1.0;  // Max 1% risk per trade
-input int    InpFastEMA          = ${fastPeriod};
-input int    InpSlowEMA          = ${slowPeriod};
-input int    InpATRPeriod        = 14;
-input double InpMinATRThreshold  = ${atrThreshold};
-input double InpDrawdownAlertPct = ${drawdownPct}.0; // Alert Only (1% - 15%, never auto-closes)
-input bool   InpEnablePushAlert  = ${pushAlert};
-input bool   InpEnableEmailAlert = ${emailAlert};`;
-
-  const handleSendAi = (e: React.FormEvent) => {
+  const handleSendAi = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!aiInput.trim()) return;
     const question = aiInput.trim();
-    setAiMessages((prev) => [
-      ...prev,
-      { sender: "user", text: question },
-      {
-        sender: "ai",
-        text: `Your ${activeMarket.name} (${activeMarket.ticker}) robot uses a ${fastPeriod}/${slowPeriod} Trend Detector paired with an ATR ≥ ${atrThreshold} Noise Protection filter on ${timeframe}. If drawdown reaches ${drawdownPct}%, it sends a non-custodial warning alert without closing any open trades.`,
-      },
-    ]);
+    setAiMessages((prev) => [...prev, { sender: "user", text: question }]);
     setAiInput("");
+
+    try {
+      const res = await fetch("/api/support/triage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "triage",
+          userIssue: question,
+          workspaceContext: {
+            tier: liveTier,
+            market: activeMarket.ticker,
+            timeframe,
+            drawdownPct,
+            lastError: toastMsg,
+          },
+        }),
+      });
+      const data = await res.json();
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text:
+            data.resolution ||
+            `Your ${activeMarket.name} (${activeMarket.ticker}) robot uses a ${fastPeriod}/${slowPeriod} Trend Detector with a ${drawdownPct}% non-custodial drawdown alert.`,
+          ticketId: data.ticketId ?? null,
+          originalIssue: question,
+          escalated: false,
+        },
+      ]);
+    } catch {
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          sender: "ai",
+          text: "I encountered a connection hiccup, but you can escalate this directly to our Backoffice team below.",
+          originalIssue: question,
+          escalated: false,
+        },
+      ]);
+    }
+  };
+
+  const handleEscalateTicket = async (msgIndex: number, ticketId?: string | null, originalIssue?: string) => {
+    try {
+      const res = await fetch("/api/support/triage", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "escalate",
+          ticketId,
+          userIssue: originalIssue || "User requested backoffice escalation",
+          workspaceContext: {
+            tier: liveTier,
+            market: activeMarket.ticker,
+            timeframe,
+            drawdownPct,
+          },
+        }),
+      });
+      const data = await res.json();
+      setAiMessages((prev) =>
+        prev.map((m, idx) =>
+          idx === msgIndex
+            ? {
+                ...m,
+                escalated: true,
+                text: `${m.text}\n\n📋 Escalated to Backoffice (Ticket #${String(data.ticketId || "").slice(0, 8)}). An AI-assisted root-cause & action plan has been attached for our support engineers.`,
+              }
+            : m
+        )
+      );
+      showToast("Reported to Backoffice with AI Action Plan");
+    } catch {
+      showToast("Could not reach backoffice endpoint");
+    }
   };
 
   return (
@@ -1257,6 +1315,17 @@ input bool   InpEnableEmailAlert = ${emailAlert};`;
                       </button>
                       <button
                         type="button"
+                        onClick={() => setCanvasView("freeform")}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                          canvasView === "freeform"
+                            ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/50"
+                            : "text-slate-400 hover:text-slate-200 border border-transparent"
+                        }`}
+                      >
+                        Interactive Node Canvas
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setCanvasView("inputs")}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                           canvasView === "inputs"
@@ -1471,6 +1540,8 @@ input bool   InpEnableEmailAlert = ${emailAlert};`;
                         </p>
                       </div>
                     </div>
+                  ) : canvasView === "freeform" ? (
+                    <StrategyCanvas />
                   ) : (
                     <div className="rounded-2xl bg-[#050912] border border-slate-800/90 p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div className="rounded-xl bg-[#0b1323] border border-slate-800 p-3.5 space-y-1.5">
@@ -1963,7 +2034,19 @@ input bool   InpEnableEmailAlert = ${emailAlert};`;
                     : "bg-[#0c1526] border border-slate-800 text-slate-300 mr-6"
                 }`}
               >
-                {m.text}
+                <div className="whitespace-pre-line">{m.text}</div>
+                {m.sender === "ai" && m.originalIssue && !m.escalated && (
+                  <div className="mt-2.5 pt-2 border-t border-slate-700/80 flex items-center justify-between gap-2">
+                    <span className="text-[10px] text-slate-400">Didn&apos;t solve it?</span>
+                    <button
+                      type="button"
+                      onClick={() => handleEscalateTicket(i, m.ticketId, m.originalIssue)}
+                      className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-[10px] font-mono font-semibold transition-all"
+                    >
+                      Report to Backoffice →
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -1995,3 +2078,10 @@ input bool   InpEnableEmailAlert = ${emailAlert};`;
     </div>
   );
 }
+
+
+
+
+
+
+

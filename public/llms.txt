@@ -1,0 +1,17 @@
+﻿# TradeaiWorkSpace
+> Non-custodial visual algorithmic trading studio that compiles plain-English rules, chart URLs, and drag-and-drop nodes into MetaTrader 5 (.mq5 / .ex5) and TradingView Pine Script v6 (.pine) strategies.
+
+## Core Capabilities
+- **Visual Strategy Canvas & 5-Step Guided Wizard:** Build trading robots without coding using Starter Templates, MT5 Standard Indicators (EMA, RSI, Bollinger Bands, ADX, Ichimoku, ATR), and Advanced Tools (Heikin Ashi, DEMA, Price Channel).
+- **MQL5 Code Generator (.mq5 / .ex5):** Compiles strategies with `CTrade` ticket-level management (`PositionModify` for break-even stops and `PositionClosePartial` for partial take-profits) and a configurable 1%–15% Drawdown Guardrail.
+- **Pine Script v6 Generator (.pine):** Compiles `//@version=6` TradingView strategies with non-repainting multi-timeframe (`request.security`) filters, break-even/partial exits, max holding time, and alert-first drawdown protection.
+- **Non-Custodial Safety Architecture:** TradeaiWorkSpace never holds user funds, broker credentials, or API keys. The 1%–15% Drawdown Guardrail defaults to notification-only (`alert_only` via Push/Email/TradingView `alert()`), with optional user opt-in for auto-closing.
+
+## Pricing Tiers
+- **Free ($0/mo):** Guided Wizard, Visual Node Studio, Strategy Health Check, and `.ex5` / `.pine` exports.
+- **Pro ($29/mo):** Capital preservation presets and advanced risk guardrails.
+- **Advanced ($99/mo):** Full editable raw `.mq5` MQL5 source code exports, multi-asset divergence presets, and walk-forward regime tuning.
+
+## Key URLs
+- Studio & Builder: https://tradeaiworkspace.com/
+- Account & Plan Management: https://tradeaiworkspace.com/login

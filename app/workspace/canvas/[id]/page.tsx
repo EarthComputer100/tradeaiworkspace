@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import CanvasWorkspaceClient from "@/components/canvas/CanvasWorkspaceClient";
@@ -8,6 +9,7 @@ async function AuthenticatedCanvasLoader({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const supabase = await createClient();
 

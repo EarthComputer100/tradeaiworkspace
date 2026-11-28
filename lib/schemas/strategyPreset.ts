@@ -112,7 +112,7 @@ export const StrategyParametersSchema = z
       data.drawdownGuardrail.alertPctMin <= data.drawdownGuardrail.alertPctDefault &&
       data.drawdownGuardrail.alertPctDefault <= data.drawdownGuardrail.alertPctMax,
     {
-      message: "Default drawdown alert % must sit between min and max bounds (1%–15%).",
+      message: "Default drawdown alert % must sit between min and max bounds (1%-15%).",
       path: ["drawdownGuardrail", "alertPctDefault"],
     }
   );

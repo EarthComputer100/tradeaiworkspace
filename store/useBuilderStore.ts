@@ -1,0 +1,146 @@
+import { create } from 'zustand';
+import type { Node, Edge, Connection, OnNodesChange, OnEdgesChange, OnConnect } from '@xyflow/react';
+const applyNodeChanges = (changes: any, nodes: any[]) => nodes;
+const applyEdgeChanges = (changes: any, edges: any[]) => edges;
+const addEdge = (params: any, edges: any[]) => [...edges, { id: `e_${Date.now()}`, ...params }];
+import type {
+  ExperienceLevel,
+  ValidationStageState,
+  RiskPortfolioNodeData,
+} from '@/types/builder-v2';
+import { compileStrategyGraph } from '@/lib/compiler/generate-code';
+import type { StrategyTemplate } from '@/lib/templates/starter-strategies';
+
+interface BuilderState {
+  strategyId: string | null;
+  robotName: string;
+  canvasActive: boolean;
+  experienceLevel: ExperienceLevel;
+  snapToGrid: boolean;
+  creditsBalance: number;
+
+  nodes: Node[];
+  edges: Edge[];
+  selectedNodeId: string | null;
+
+  plainEnglishSummary: string;
+  validation: ValidationStageState;
+  compileErrors: string[];
+  compileAdvisories: string[];
+  generatedCode: string;
+  exportTarget: 'mql5' | 'pine';
+
+  // Actions
+  setRobotName: (name: string) => void;
+  setExperienceLevel: (level: ExperienceLevel) => void;
+  toggleSnapToGrid: () => void;
+  setCreditsBalance: (balance: number) => void;
+  setSelectedNodeId: (id: string | null) => void;
+  setExportTarget: (target: 'mql5' | 'pine') => void;
+
+  onNodesChange: OnNodesChange;
+  onEdgesChange: OnEdgesChange;
+  onConnect: OnConnect;
+  updateNodeData: (nodeId: string, partialData: Record<string, unknown>) => void;
+
+  loadTemplate: (template: StrategyTemplate) => void;
+  runLiveVerification: () => void;
+}
+
+export const useBuilderStore = create<BuilderState>()((set, get) => ({
+  strategyId: null,
+  robotName: 'MyFirstBot_v1',
+  canvasActive: true,
+  experienceLevel: 'beginner',
+  snapToGrid: true,
+  creditsBalance: 25,
+
+  nodes: [],
+  edges: [],
+  selectedNodeId: null,
+
+  plainEnglishSummary: 'Add an Indicator and Condition block to begin building your strategy.',
+  validation: {
+    logicPassed: false,
+    riskPolicyPassed: false,
+    backtestCompleted: false,
+    codeCompiled: false,
+  },
+  compileErrors: [],
+  compileAdvisories: [],
+  generatedCode: '',
+  exportTarget: 'mql5',
+
+  setRobotName: (robotName) => {
+    set({ robotName });
+    get().runLiveVerification();
+  },
+
+  setExperienceLevel: (experienceLevel) => set({ experienceLevel }),
+  toggleSnapToGrid: () => set((s) => ({ snapToGrid: !s.snapToGrid })),
+  setCreditsBalance: (creditsBalance) => set({ creditsBalance }),
+  setSelectedNodeId: (selectedNodeId) => set({ selectedNodeId }),
+
+  setExportTarget: (exportTarget) => {
+    set({ exportTarget });
+    get().runLiveVerification();
+  },
+
+  onNodesChange: (changes) => {
+    set((s) => ({ nodes: applyNodeChanges(changes, s.nodes) }));
+    get().runLiveVerification();
+  },
+
+  onEdgesChange: (changes) => {
+    set((s) => ({ edges: applyEdgeChanges(changes, s.edges) }));
+    get().runLiveVerification();
+  },
+
+  onConnect: (connection) => {
+    set((s) => ({ edges: addEdge({ ...connection, animated: true }, s.edges) }));
+    get().runLiveVerification();
+  },
+
+  updateNodeData: (nodeId, partialData) => {
+    set((s) => ({
+      nodes: s.nodes.map((node) =>
+        node.id === nodeId
+          ? { ...node, data: { ...node.data, ...partialData } }
+          : node
+      ),
+    }));
+    get().runLiveVerification();
+  },
+
+  loadTemplate: (template) => {
+    set({
+      robotName: template.name.replace(/\s+/g, '_'),
+      experienceLevel: template.difficulty,
+      nodes: template.nodes,
+      edges: template.edges,
+      selectedNodeId: null,
+    });
+    get().runLiveVerification();
+  },
+
+  runLiveVerification: () => {
+    const { robotName, nodes, edges, exportTarget } = get();
+    const result = compileStrategyGraph(robotName, nodes, edges, exportTarget);
+
+    set({
+      canvasActive: result.validation.logicPassed && result.validation.riskPolicyPassed,
+      plainEnglishSummary: result.plainEnglishSummary,
+      validation: result.validation,
+      compileErrors: result.errors,
+      compileAdvisories: result.advisories,
+      generatedCode: result.code,
+    });
+  },
+}));
+
+// Selector helper for the active Risk & Portfolio node
+export const selectRiskNode = (s: BuilderState): { id: string; data: RiskPortfolioNodeData } | null => {
+  const found = s.nodes.find((n) => n.type === 'riskPortfolioNode');
+  if (!found) return null;
+  return { id: found.id, data: found.data as unknown as RiskPortfolioNodeData };
+};

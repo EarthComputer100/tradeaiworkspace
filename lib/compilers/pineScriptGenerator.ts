@@ -1,4 +1,4 @@
-export interface PineCompilerOptions {
+﻿export interface PineCompilerOptions {
   strategyName: string;
   userIdWatermark?: string;
 }
@@ -29,17 +29,32 @@ export function generatePineScriptV6(
   const maxRiskPct = getNestedOrFlat<number>(presetConfig, "riskGuardrails", "maxRiskPerTradePct", 1.0);
   const rawDdAlert = getNestedOrFlat<number>(presetConfig, "riskGuardrails", "drawdownAlertPct", 5.0);
   const drawdownAlertPct = Math.min(15.0, Math.max(1.0, rawDdAlert));
+  const ddAction = getNestedOrFlat<string>(presetConfig, "riskGuardrails", "drawdownAction", "alert_only");
+  const autoCloseDefault = ddAction === "auto_close";
 
   const rolloverStart = getNestedOrFlat<string>(presetConfig, "riskGuardrails", "rolloverPauseStartUtc", "21:50");
   const rolloverEnd = getNestedOrFlat<string>(presetConfig, "riskGuardrails", "rolloverPauseEndUtc", "22:15");
   const [startH, startM] = rolloverStart.split(":").map((v) => parseInt(v, 10) || 0);
   const [endH, endM] = rolloverEnd.split(":").map((v) => parseInt(v, 10) || 0);
 
-  const fastLen = getNestedOrFlat<number>(presetConfig, "indicators", "fastMaPeriod", 20);
-  const slowLen = getNestedOrFlat<number>(presetConfig, "indicators", "slowMaPeriod", 50);
+  const fastLen = getNestedOrFlat<number>(
+    presetConfig,
+    "indicators",
+    "fastEma",
+    getNestedOrFlat<number>(presetConfig, "indicators", "fastMaPeriod", 9)
+  );
+  const slowLen = getNestedOrFlat<number>(
+    presetConfig,
+    "indicators",
+    "slowEma",
+    getNestedOrFlat<number>(presetConfig, "indicators", "slowMaPeriod", 21)
+  );
   const atrLen = getNestedOrFlat<number>(presetConfig, "indicators", "atrPeriod", 14);
   const slAtrMult = getNestedOrFlat<number>(presetConfig, "riskGuardrails", "stopLossAtrMultiplier", 1.5);
   const tpAtrMult = getNestedOrFlat<number>(presetConfig, "riskGuardrails", "takeProfitAtrMultiplier", 2.5);
+  const beAtrMult = getNestedOrFlat<number>(presetConfig, "riskGuardrails", "breakEvenAtrMultiplier", 1.0);
+  const partialClosePct = getNestedOrFlat<number>(presetConfig, "riskGuardrails", "partialClosePct", 50.0);
+  const maxHoldBars = getNestedOrFlat<number>(presetConfig, "riskGuardrails", "maxHoldingBars", 48);
 
   return `// ============================================================================
 // Strategy: ${safeName}
@@ -50,29 +65,41 @@ export function generatePineScriptV6(
 //@version=6
 strategy("${safeName}", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=${maxRiskPct.toFixed(2)}, commission_type=strategy.commission.percent, commission_value=0.01, calc_on_every_tick=false)
 
-// --- 1. User Risk & Alert-Only Drawdown Guardrails (Zero Auto-Close) ---
-grpRisk = "Non-Custodial Risk & Alert Guardrails"
-inpMaxRiskPct      = input.float(${maxRiskPct.toFixed(2)}, "Max Risk Per Trade (%)", minval=0.10, maxval=1.00, step=0.05, group=grpRisk)
-inpDrawdownAlert   = input.float(${drawdownAlertPct.toFixed(2)}, "Drawdown Alert Threshold (1% - 15%)", minval=1.00, maxval=15.00, step=0.50, group=grpRisk)
+// --- 1. Non-Custodial Drawdown Guardrail (1% - 15%, Alert-First Default) ---
+grpRisk = "01 • Non-Custodial Risk & Alert Guardrails"
+inpMaxRiskPct      = input.float(${maxRiskPct.toFixed(2)}, "Max Risk Per Trade (%)", minval=0.10, maxval=5.00, step=0.05, group=grpRisk)
+inpDrawdownAlert   = input.float(${drawdownAlertPct.toFixed(2)}, "Drawdown Guardrail (1% - 15%)", minval=1.00, maxval=15.00, step=0.50, group=grpRisk)
+inpAutoCloseOnDd   = input.bool(${autoCloseDefault}, "Opt-In Auto-Close All on Drawdown (Default: False / Alert-Only)", group=grpRisk)
 inpEnableRollover  = input.bool(true, "Pause Entries During UTC Rollover", group=grpRisk)
 
-// --- 2. Mechanical Signal & Volatility Inputs ---
-grpSig = "Mechanical Signal & ATR Parameters"
+// --- 2. Multi-Timeframe (MTF) & Mechanical Signal Inputs ---
+grpSig = "02 • Technical Indicators & Multi-Timeframe"
+inpTrendTF   = input.timeframe("240", "Higher Timeframe Filter (e.g., 240 = H4)", group=grpSig)
 inpFastLen   = input.int(${fastLen}, "Fast EMA Period", minval=2, maxval=200, group=grpSig)
 inpSlowLen   = input.int(${slowLen}, "Slow EMA Period", minval=5, maxval=500, group=grpSig)
 inpAtrLen    = input.int(${atrLen}, "ATR Volatility Period", minval=5, maxval=100, group=grpSig)
-inpSlAtrMult = input.float(${slAtrMult.toFixed(2)}, "Stop-Loss ATR Multiplier", minval=0.5, maxval=10.0, step=0.1, group=grpSig)
-inpTpAtrMult = input.float(${tpAtrMult.toFixed(2)}, "Take-Profit ATR Multiplier", minval=0.5, maxval=15.0, step=0.1, group=grpSig)
 
-// --- 3. Indicator Calculations ---
+// --- 3. Position Management (SL, TP, Break Even, Partial Close, Max Hold) ---
+grpPos = "03 • Position Management"
+inpSlAtrMult     = input.float(${slAtrMult.toFixed(2)}, "Stop-Loss ATR Multiplier", minval=0.5, maxval=10.0, step=0.1, group=grpPos)
+inpTpAtrMult     = input.float(${tpAtrMult.toFixed(2)}, "Take-Profit ATR Multiplier", minval=0.5, maxval=15.0, step=0.1, group=grpPos)
+inpBeAtrMult     = input.float(${beAtrMult.toFixed(2)}, "Break-Even Trigger (ATR Multiplier)", minval=0.2, maxval=10.0, step=0.1, group=grpPos)
+inpPartialPct    = input.float(${partialClosePct.toFixed(1)}, "Partial Close Volume (%)", minval=10.0, maxval=90.0, step=5.0, group=grpPos)
+inpMaxHoldBars   = input.int(${maxHoldBars}, "Max Holding Time (Bars)", minval=1, maxval=1000, group=grpPos)
+
+// --- 4. Indicator & Multi-Timeframe (request.security) Calculations ---
 fastEma = ta.ema(close, inpFastLen)
 slowEma = ta.ema(close, inpSlowLen)
 atrVal  = ta.atr(inpAtrLen)
 
+// Non-repainting higher-timeframe trend filter via request.security()
+mtfBull = request.security(syminfo.tickerid, inpTrendTF, ta.ema(close, inpFastLen) > ta.ema(close, inpSlowLen), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+mtfBear = request.security(syminfo.tickerid, inpTrendTF, ta.ema(close, inpFastLen) < ta.ema(close, inpSlowLen), gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)
+
 plot(fastEma, "Fast EMA", color=color.new(#047857, 0), linewidth=2)
 plot(slowEma, "Slow EMA", color=color.new(#d97706, 0), linewidth=2)
 
-// --- 4. UTC Rollover Spread Protection Window (${rolloverStart} - ${rolloverEnd} UTC) ---
+// --- 5. UTC Rollover Spread Protection Window (${rolloverStart} - ${rolloverEnd} UTC) ---
 utcHour = hour(time, "UTC")
 utcMin  = minute(time, "UTC")
 utcNowMins   = utcHour * 60 + utcMin
@@ -80,7 +107,7 @@ rollStartMin = ${startH * 60 + startM}
 rollEndMin   = ${endH * 60 + endM}
 inRollover   = inpEnableRollover and (utcNowMins >= rollStartMin and utcNowMins <= rollEndMin)
 
-// --- 5. Alert-Only Drawdown Monitor (1% - 15% User Threshold, Never Force-Closes) ---
+// --- 6. 1% - 15% Drawdown Guardrail (Alert-First + Optional strategy.close_all) ---
 var float peakEquity = strategy.initial_capital
 var bool ddAlertSent = false
 
@@ -89,26 +116,68 @@ if currentEquity > peakEquity
     peakEquity := currentEquity
     ddAlertSent := false
 
-drawdownPct = peakEquity > 0 ? ((peakEquity - currentEquity) / peakEquity) * 100.0 : 0.0
+clampedDdLimit = math.min(15.0, math.max(1.0, inpDrawdownAlert))
+drawdownPct    = peakEquity > 0 ? ((peakEquity - currentEquity) / peakEquity) * 100.0 : 0.0
 
-if drawdownPct >= inpDrawdownAlert and not ddAlertSent
-    alert("TradeaiWorkSpace Alert [" + syminfo.ticker + "]: Equity drawdown reached " + str.tostring(drawdownPct, "#.##") + "% (Threshold: " + str.tostring(inpDrawdownAlert, "#.##") + "%). Action: Alert Only — no positions auto-closed.", alert.freq_once_per_bar)
-    ddAlertSent := true
+if drawdownPct >= clampedDdLimit
+    if not ddAlertSent
+        alert("TradeaiWorkSpace Alert [" + syminfo.ticker + "]: Equity drawdown reached " + str.tostring(drawdownPct, "#.##") + "% (Threshold: " + str.tostring(clampedDdLimit, "#.##") + "%).", alert.freq_once_per_bar)
+        ddAlertSent := true
+    if inpAutoCloseOnDd and strategy.position_size != 0
+        strategy.close_all(comment="Drawdown Guardrail Auto-Close")
 
-// --- 6. Entry & ATR Bracket Execution ---
-longSignal  = ta.crossover(fastEma, slowEma) and not inRollover
-shortSignal = ta.crossunder(fastEma, slowEma) and not inRollover
+// --- 7. Entry & Ticket-Level Position Management ---
+longSignal  = ta.crossover(fastEma, slowEma) and mtfBull and not inRollover and drawdownPct < clampedDdLimit
+shortSignal = ta.crossunder(fastEma, slowEma) and mtfBear and not inRollover and drawdownPct < clampedDdLimit
 
-if longSignal and strategy.position_size <= 0
-    longSl = close - (atrVal * inpSlAtrMult)
-    longTp = close + (atrVal * inpTpAtrMult)
+var float entryAtr    = na
+var bool  partialDone = false
+
+if strategy.position_size == 0
+    partialDone := false
+
+if longSignal and strategy.position_size == 0
+    entryAtr := atrVal
     strategy.entry("TWS_Long", strategy.long)
-    strategy.exit("TWS_Long_Exit", from_entry="TWS_Long", stop=longSl, limit=longTp)
 
-if shortSignal and strategy.position_size >= 0
-    shortSl = close + (atrVal * inpSlAtrMult)
-    shortTp = close - (atrVal * inpTpAtrMult)
+if shortSignal and strategy.position_size == 0
+    entryAtr := atrVal
     strategy.entry("TWS_Short", strategy.short)
-    strategy.exit("TWS_Short_Exit", from_entry="TWS_Short", stop=shortSl, limit=shortTp)
+
+// Manage Long Position: Break Even, Partial Close, SL/TP & Max Holding Time
+if strategy.position_size > 0
+    entryPrice = strategy.opentrades.entry_price(0)
+    barsHeld   = bar_index - strategy.opentrades.entry_bar_index(0)
+    atrRef     = nz(entryAtr, atrVal)
+    beTrigger  = entryPrice + (atrRef * inpBeAtrMult)
+
+    if close >= beTrigger and not partialDone
+        strategy.close("TWS_Long", qty_percent=inpPartialPct, comment="Partial TP")
+        partialDone := true
+
+    activeLongSl = close >= beTrigger ? entryPrice : entryPrice - (atrRef * inpSlAtrMult)
+    activeLongTp = entryPrice + (atrRef * inpTpAtrMult)
+    strategy.exit("TWS_Long_Exit", from_entry="TWS_Long", stop=activeLongSl, limit=activeLongTp)
+
+    if barsHeld >= inpMaxHoldBars
+        strategy.close("TWS_Long", comment="Max Holding Time")
+
+// Manage Short Position: Break Even, Partial Close, SL/TP & Max Holding Time
+if strategy.position_size < 0
+    entryPrice = strategy.opentrades.entry_price(0)
+    barsHeld   = bar_index - strategy.opentrades.entry_bar_index(0)
+    atrRef     = nz(entryAtr, atrVal)
+    beTrigger  = entryPrice - (atrRef * inpBeAtrMult)
+
+    if close <= beTrigger and not partialDone
+        strategy.close("TWS_Short", qty_percent=inpPartialPct, comment="Partial TP")
+        partialDone := true
+
+    activeShortSl = close <= beTrigger ? entryPrice : entryPrice + (atrRef * inpSlAtrMult)
+    activeShortTp = entryPrice - (atrRef * inpTpAtrMult)
+    strategy.exit("TWS_Short_Exit", from_entry="TWS_Short", stop=activeShortSl, limit=activeShortTp)
+
+    if barsHeld >= inpMaxHoldBars
+        strategy.close("TWS_Short", comment="Max Holding Time")
 `;
 }

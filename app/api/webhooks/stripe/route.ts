@@ -1,4 +1,4 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { SUBSCRIPTION_MONTHLY_CREDITS, TOPUP_PACKS } from "@/lib/billing/creditCatalog";
@@ -125,6 +125,7 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ received: true });
 }
+
 
 
 

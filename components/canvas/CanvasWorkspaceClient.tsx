@@ -1,6 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  MiniMap,
+  useNodesState,
+  useEdgesState,
+  type Node,
+  type Edge,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
 import { StrategyLoadingOverlay } from "@/components/strategyloadingoverlay";
 import { ParsedStrategy } from "@/types/strategy";
 
@@ -13,6 +24,10 @@ export default function CanvasWorkspaceClient({
 }: CanvasWorkspaceClientProps) {
   const [prompt, setPrompt] = useState("");
   const [strategy, setStrategy] = useState<ParsedStrategy | null>(null);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [canCompileCode, setCanCompileCode] = useState(false);
+  const [readinessStatus, setReadinessStatus] = useState<string>("");
   const [mql5Code, setMql5Code] = useState("");
   const [pineCode, setPineCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -39,6 +54,10 @@ export default function CanvasWorkspaceClient({
       }
 
       setStrategy(data.strategy);
+      setNodes(data.nodes || []);
+      setEdges(data.edges || []);
+      setCanCompileCode(Boolean(data.canCompileCode));
+      setReadinessStatus(data.readinessStatus || "VERIFIED_COMPLETE");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Error parsing strategy");
     } finally {
@@ -47,7 +66,7 @@ export default function CanvasWorkspaceClient({
   }
 
   async function handleExportCode() {
-    if (!strategy) return;
+    if (!strategy || !canCompileCode) return;
 
     setExporting(true);
     setError(null);
@@ -75,7 +94,6 @@ export default function CanvasWorkspaceClient({
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-6 relative">
-      {/* Futuristic Loading Screen Overlay */}
       <StrategyLoadingOverlay isLoading={loading} />
 
       <div className="max-w-6xl mx-auto space-y-6">
@@ -87,13 +105,29 @@ export default function CanvasWorkspaceClient({
             <p className="text-sm text-slate-400">Workspace ID: {strategyId}</p>
           </div>
           {strategy && (
-            <button
-              onClick={handleExportCode}
-              disabled={exporting}
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 font-medium text-sm"
-            >
-              {exporting ? "Compiling..." : "Compile MQL5 & Pine Script v6"}
-            </button>
+            <div className="flex items-center gap-3">
+              <span
+                className={`px-2.5 py-1 rounded text-xs font-semibold ${
+                  canCompileCode
+                    ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                    : "bg-amber-950 text-amber-400 border border-amber-800"
+                }`}
+              >
+                {readinessStatus}
+              </span>
+              <button
+                onClick={handleExportCode}
+                disabled={exporting || !canCompileCode}
+                title={
+                  !canCompileCode
+                    ? "Add explicit indicator entry rules before compiling"
+                    : "Compile MQL5 & Pine Script v6"
+                }
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed font-medium text-sm"
+              >
+                {exporting ? "Compiling..." : "Compile MQL5 & Pine Script v6"}
+              </button>
+            </div>
           )}
         </header>
 
@@ -120,6 +154,22 @@ export default function CanvasWorkspaceClient({
         {error && (
           <div className="p-3 rounded-lg bg-red-950/60 border border-red-800 text-red-300 text-sm">
             {error}
+          </div>
+        )}
+
+        {nodes.length > 0 && (
+          <div className="h-[420px] w-full rounded-lg border border-slate-800 bg-slate-900 overflow-hidden">
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              fitView
+            >
+              <Background color="#334155" gap={16} />
+              <Controls />
+              <MiniMap />
+            </ReactFlow>
           </div>
         )}
 
@@ -161,8 +211,9 @@ export default function CanvasWorkspaceClient({
                 </div>
               ) : (
                 <p className="text-xs text-slate-400">
-                  Click &ldquo;Compile MQL5 &amp; Pine Script v6&rdquo; above to
-                  generate non-repainting Expert Advisor and Pine Script code.
+                  {canCompileCode
+                    ? 'Click "Compile MQL5 & Pine Script v6" above to generate non-repainting Expert Advisor and Pine Script code.'
+                    : "Draft mode: specify concrete indicator entry conditions to unlock MQL5 and Pine Script compilation."}
                 </p>
               )}
             </div>
