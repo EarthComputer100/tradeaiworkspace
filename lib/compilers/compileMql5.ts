@@ -168,48 +168,48 @@ function buildRightHandExpr(
 
   switch (target.source) {
     case "PRICE_CLOSE":
-      return `iClose(_Symbol, ${tf}, ${shift})`;
+      return `iClose(_Symbol, InpTimeframe, ${shift})`;
     case "PRICE_OPEN":
-      return `iOpen(_Symbol, ${tf}, ${shift})`;
+      return `iOpen(_Symbol, InpTimeframe, ${shift})`;
     case "PRICE_HIGH":
-      return `iHigh(_Symbol, ${tf}, ${shift})`;
+      return `iHigh(_Symbol, InpTimeframe, ${shift})`;
     case "PRICE_LOW":
-      return `iLow(_Symbol, ${tf}, ${shift})`;
+      return `iLow(_Symbol, InpTimeframe, ${shift})`;
     case "EMA":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMA(_Symbol, ${tf}, ${p}, 0, MODE_EMA, ${price});`);
+      extraInits.push(`${hVar} = iMA(_Symbol, InpTimeframe, ${p}, 0, MODE_EMA, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "SMA":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMA(_Symbol, ${tf}, ${p}, 0, MODE_SMA, ${price});`);
+      extraInits.push(`${hVar} = iMA(_Symbol, InpTimeframe, ${p}, 0, MODE_SMA, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "BBANDS_UPPER":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iBands(_Symbol, ${tf}, ${p}, 0, 2.0, ${price});`);
+      extraInits.push(`${hVar} = iBands(_Symbol, InpTimeframe, ${p}, 0, 2.0, ${price});`);
       return `GetBufferValue(${hVar}, 1, ${shift})`;
     case "BBANDS_MIDDLE":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iBands(_Symbol, ${tf}, ${p}, 0, 2.0, ${price});`);
+      extraInits.push(`${hVar} = iBands(_Symbol, InpTimeframe, ${p}, 0, 2.0, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "BBANDS_LOWER":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iBands(_Symbol, ${tf}, ${p}, 0, 2.0, ${price});`);
+      extraInits.push(`${hVar} = iBands(_Symbol, InpTimeframe, ${p}, 0, 2.0, ${price});`);
       return `GetBufferValue(${hVar}, 2, ${shift})`;
     case "MACD_MAIN":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMACD(_Symbol, ${tf}, 12, 26, 9, ${price});`);
+      extraInits.push(`${hVar} = iMACD(_Symbol, InpTimeframe, 12, 26, 9, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "MACD_SIGNAL":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMACD(_Symbol, ${tf}, 12, 26, 9, ${price});`);
+      extraInits.push(`${hVar} = iMACD(_Symbol, InpTimeframe, 12, 26, 9, ${price});`);
       return `GetBufferValue(${hVar}, 1, ${shift})`;
     case "ICHIMOKU_TENKAN":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iIchimoku(_Symbol, ${tf}, 9, 26, 52);`);
+      extraInits.push(`${hVar} = iIchimoku(_Symbol, InpTimeframe, 9, 26, 52);`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "ICHIMOKU_KIJUN":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iIchimoku(_Symbol, ${tf}, 9, 26, 52);`);
+      extraInits.push(`${hVar} = iIchimoku(_Symbol, InpTimeframe, 9, 26, 52);`);
       return `GetBufferValue(${hVar}, 1, ${shift})`;
   }
 }
@@ -414,7 +414,7 @@ void OnTick()
 {
    CheckRiskWarning();
 
-   datetime currentBarTime = iTime(_Symbol, ${tf}, 0);
+   datetime currentBarTime = iTime(_Symbol, InpTimeframe, 0);
    if(currentBarTime == lastBarTime) return;
    lastBarTime = currentBarTime;
 

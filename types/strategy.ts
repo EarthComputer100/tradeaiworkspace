@@ -50,6 +50,7 @@ export const TimeframeEnum = z.enum([
 
 // Optional indicator-specific overrides (e.g., Bollinger deviation or MACD signal)
 export const IndicatorParamsSchema = z.object({
+  timeframe: TimeframeEnum.optional(),
   period: z.number().int().positive().default(14),
   fastPeriod: z.number().int().positive().optional(),   // MACD
   slowPeriod: z.number().int().positive().optional(),   // MACD
