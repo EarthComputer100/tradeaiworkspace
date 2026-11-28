@@ -1,4 +1,4 @@
-﻿import { compileMql5 } from "@/lib/compilers/compileMql5";
+import { compileMql5 } from "@/lib/compilers/compileMql5";
 import { compilePineV6 } from "@/lib/compilers/compilePineV6";
 import type {
   ParsedStrategy,
@@ -163,6 +163,8 @@ export function compileStrategyGraph(
     const d = node.data || {};
     const indicator = normalizeIndicator(d.indicatorCode || d.indicator);
     const p = (d.params || {}) as Record<string, any>;
+    const rawNodeTf = String(d.timeframeOverride || "").toUpperCase() as Timeframe;
+    const nodeTimeframe = VALID_TIMEFRAMES.has(rawNodeTf) ? rawNodeTf : undefined;
     const defaults = defaultComparison(indicator, p);
 
     return {
@@ -180,6 +182,7 @@ export function compileStrategyGraph(
         kPeriod: p.kPeriod ? Number(p.kPeriod) : undefined,
         dPeriod: p.dPeriod ? Number(p.dPeriod) : undefined,
         slowing: p.slowing ? Number(p.slowing) : undefined,
+        timeframe: nodeTimeframe,
         appliedPrice: "CLOSE",
         shift: Number(d.shift ?? 1),
       },

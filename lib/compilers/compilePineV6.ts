@@ -17,7 +17,28 @@ function mapPineSource(price: AppliedPrice = "CLOSE"): string {
   return map[price] || "close";
 }
 
-function buildPineIndicatorExpr(rule: IndicatorRule): string {
+function mapPineTimeframe(tf?: string): string | null {
+  if (!tf) return null;
+  const map: Record<string, string> = {
+    M1: "1",
+    M5: "5",
+    M15: "15",
+    M30: "30",
+    H1: "60",
+    H4: "240",
+    D1: "D",
+    W1: "W",
+  };
+  return map[tf] || null;
+}
+
+function wrapPineTimeframe(expr: string, tf?: string): string {
+  const pineTf = mapPineTimeframe(tf);
+  if (!pineTf) return expr;
+  return `request.security(syminfo.tickerid, "${pineTf}", ${expr}, gaps=barmerge.gaps_off, lookahead=barmerge.lookahead_off)`;
+}
+
+function buildBasePineIndicatorExpr(rule: IndicatorRule): string {
   const p = rule.params.period ?? 14;
   const src = mapPineSource(rule.params.appliedPrice);
   const shift = rule.params.shift ?? 1;
@@ -69,6 +90,11 @@ function buildPineIndicatorExpr(rule: IndicatorRule): string {
     case "MFI":
       return `ta.mfi(hlc3, ${p})${offset}`;
   }
+}
+
+function buildPineIndicatorExpr(rule: IndicatorRule): string {
+  const baseExpr = buildBasePineIndicatorExpr(rule);
+  return wrapPineTimeframe(baseExpr, rule.params.timeframe);
 }
 
 function buildPineTargetExpr(target: ComparisonTarget, shift: number): string {

@@ -39,6 +39,7 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
 } {
   const { indicator, params } = rule;
   const period = params.period ?? 14;
+  const tf = params.timeframe ? mapMql5Timeframe(params.timeframe) : "InpTimeframe";
   const price = mapMql5Price(params.appliedPrice);
   const handleVar = `h_${varPrefix}`;
 
@@ -46,20 +47,20 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
     case "EMA":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iMA(_Symbol, InpTimeframe, ${period}, 0, MODE_EMA, ${price});`,
+        handleInit: `${handleVar} = iMA(_Symbol, ${tf}, ${period}, 0, MODE_EMA, ${price});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "SMA":
     case "LINEAR_REG":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iMA(_Symbol, InpTimeframe, ${period}, 0, MODE_SMA, ${price});`,
+        handleInit: `${handleVar} = iMA(_Symbol, ${tf}, ${period}, 0, MODE_SMA, ${price});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "RSI":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iRSI(_Symbol, InpTimeframe, ${period}, ${price});`,
+        handleInit: `${handleVar} = iRSI(_Symbol, ${tf}, ${period}, ${price});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "MACD": {
@@ -68,7 +69,7 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
       const sig = params.signalPeriod ?? 9;
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iMACD(_Symbol, InpTimeframe, ${fast}, ${slow}, ${sig}, ${price});`,
+        handleInit: `${handleVar} = iMACD(_Symbol, ${tf}, ${fast}, ${slow}, ${sig}, ${price});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     }
@@ -76,20 +77,20 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
       const dev = params.deviation ?? 2.0;
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iBands(_Symbol, InpTimeframe, ${period}, 0, ${dev}, ${price});`,
+        handleInit: `${handleVar} = iBands(_Symbol, ${tf}, ${period}, 0, ${dev}, ${price});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     }
     case "ADX":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iADX(_Symbol, InpTimeframe, ${period});`,
+        handleInit: `${handleVar} = iADX(_Symbol, ${tf}, ${period});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "ATR":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iATR(_Symbol, InpTimeframe, ${period});`,
+        handleInit: `${handleVar} = iATR(_Symbol, ${tf}, ${period});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "PSAR": {
@@ -97,14 +98,14 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
       const max = params.maximum ?? 0.2;
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iSAR(_Symbol, InpTimeframe, ${step}, ${max});`,
+        handleInit: `${handleVar} = iSAR(_Symbol, ${tf}, ${step}, ${max});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     }
         case "ICHIMOKU":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: ` = iIchimoku(_Symbol, InpTimeframe, 9, 26, 52);`,
+        handleInit: ` = iIchimoku(_Symbol, ${tf}, 9, 26, 52);`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "AO":
@@ -116,13 +117,13 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
     case "STDDEV":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: ` = iStdDev(_Symbol, InpTimeframe, ${period}, 0, MODE_SMA, ${price});`,
+        handleInit: ` = iStdDev(_Symbol, ${tf}, ${period}, 0, MODE_SMA, ${price});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "DEMARKER":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: ` = iDeMarker(_Symbol, InpTimeframe, ${period});`,
+        handleInit: ` = iDeMarker(_Symbol, ${tf}, ${period});`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "STOCHASTIC": {
@@ -131,20 +132,20 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
       const slow = params.slowing ?? 3;
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: ` = iStochastic(_Symbol, InpTimeframe, ${k}, ${d}, ${slow}, MODE_SMA, STO_LOWHIGH);`,
+        handleInit: ` = iStochastic(_Symbol, ${tf}, ${k}, ${d}, ${slow}, MODE_SMA, STO_LOWHIGH);`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     }
     case "OBV":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: ` = iOBV(_Symbol, InpTimeframe, VOLUME_TICK);`,
+        handleInit: ` = iOBV(_Symbol, ${tf}, VOLUME_TICK);`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     case "MFI":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: ` = iMFI(_Symbol, InpTimeframe, ${period}, VOLUME_TICK);`,
+        handleInit: ` = iMFI(_Symbol, ${tf}, ${period}, VOLUME_TICK);`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
   }
@@ -167,48 +168,48 @@ function buildRightHandExpr(
 
   switch (target.source) {
     case "PRICE_CLOSE":
-      return `iClose(_Symbol, InpTimeframe, ${shift})`;
+      return `iClose(_Symbol, ${tf}, ${shift})`;
     case "PRICE_OPEN":
-      return `iOpen(_Symbol, InpTimeframe, ${shift})`;
+      return `iOpen(_Symbol, ${tf}, ${shift})`;
     case "PRICE_HIGH":
-      return `iHigh(_Symbol, InpTimeframe, ${shift})`;
+      return `iHigh(_Symbol, ${tf}, ${shift})`;
     case "PRICE_LOW":
-      return `iLow(_Symbol, InpTimeframe, ${shift})`;
+      return `iLow(_Symbol, ${tf}, ${shift})`;
     case "EMA":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMA(_Symbol, InpTimeframe, ${p}, 0, MODE_EMA, ${price});`);
+      extraInits.push(`${hVar} = iMA(_Symbol, ${tf}, ${p}, 0, MODE_EMA, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "SMA":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMA(_Symbol, InpTimeframe, ${p}, 0, MODE_SMA, ${price});`);
+      extraInits.push(`${hVar} = iMA(_Symbol, ${tf}, ${p}, 0, MODE_SMA, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "BBANDS_UPPER":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iBands(_Symbol, InpTimeframe, ${p}, 0, 2.0, ${price});`);
+      extraInits.push(`${hVar} = iBands(_Symbol, ${tf}, ${p}, 0, 2.0, ${price});`);
       return `GetBufferValue(${hVar}, 1, ${shift})`;
     case "BBANDS_MIDDLE":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iBands(_Symbol, InpTimeframe, ${p}, 0, 2.0, ${price});`);
+      extraInits.push(`${hVar} = iBands(_Symbol, ${tf}, ${p}, 0, 2.0, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "BBANDS_LOWER":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iBands(_Symbol, InpTimeframe, ${p}, 0, 2.0, ${price});`);
+      extraInits.push(`${hVar} = iBands(_Symbol, ${tf}, ${p}, 0, 2.0, ${price});`);
       return `GetBufferValue(${hVar}, 2, ${shift})`;
     case "MACD_MAIN":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMACD(_Symbol, InpTimeframe, 12, 26, 9, ${price});`);
+      extraInits.push(`${hVar} = iMACD(_Symbol, ${tf}, 12, 26, 9, ${price});`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "MACD_SIGNAL":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iMACD(_Symbol, InpTimeframe, 12, 26, 9, ${price});`);
+      extraInits.push(`${hVar} = iMACD(_Symbol, ${tf}, 12, 26, 9, ${price});`);
       return `GetBufferValue(${hVar}, 1, ${shift})`;
     case "ICHIMOKU_TENKAN":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iIchimoku(_Symbol, InpTimeframe, 9, 26, 52);`);
+      extraInits.push(`${hVar} = iIchimoku(_Symbol, ${tf}, 9, 26, 52);`);
       return `GetBufferValue(${hVar}, 0, ${shift})`;
     case "ICHIMOKU_KIJUN":
       extraDecls.push(`int ${hVar} = INVALID_HANDLE;`);
-      extraInits.push(`${hVar} = iIchimoku(_Symbol, InpTimeframe, 9, 26, 52);`);
+      extraInits.push(`${hVar} = iIchimoku(_Symbol, ${tf}, 9, 26, 52);`);
       return `GetBufferValue(${hVar}, 1, ${shift})`;
   }
 }
@@ -413,7 +414,7 @@ void OnTick()
 {
    CheckRiskWarning();
 
-   datetime currentBarTime = iTime(_Symbol, InpTimeframe, 0);
+   datetime currentBarTime = iTime(_Symbol, ${tf}, 0);
    if(currentBarTime == lastBarTime) return;
    lastBarTime = currentBarTime;
 
