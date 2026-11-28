@@ -45,7 +45,7 @@ export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps)
     runLiveVerification,
   } = useBuilderStore();
 
-  const riskNode = useBuilderStore(selectRiskNode);
+  const riskNode = nodes.find((n) => n.type === 'riskPortfolioNode');
   const supabase = createClient();
 
   const fetchStrategies = async () => {
@@ -279,3 +279,5 @@ export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps)
     </div>
   );
 }
+
+

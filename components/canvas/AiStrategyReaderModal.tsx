@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState } from 'react';
 import type { Node, Edge } from '@xyflow/react';
@@ -94,7 +94,7 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
         <div className="flex items-center justify-between border-b border-[#2A2F38] bg-[#14171C] px-5 py-3.5 rounded-t-lg">
           <div>
             <h2 className="text-sm font-semibold text-[#E2E8F0]">
-              Strategy Reader AI ยท Canvas Generator
+              Strategy Reader AI · Canvas Generator
             </h2>
             <p className="text-[11px] text-[#94A3B8]">
               Convert trading videos, PDFs, or notes into verified Builder 2.0 nodes.

@@ -1,8 +1,16 @@
 import { create } from 'zustand';
 import type { Node, Edge, Connection, OnNodesChange, OnEdgesChange, OnConnect } from '@xyflow/react';
-const applyNodeChanges = (changes: any, nodes: any[]) => nodes;
-const applyEdgeChanges = (changes: any, edges: any[]) => edges;
-const addEdge = (params: any, edges: any[]) => [...edges, { id: `e_${Date.now()}`, ...params }];
+const applyNodeChanges = (changes: any, nodes: Node[]): Node[] => {
+  if (!changes) return nodes;
+  if (typeof changes.apply === 'function') return changes.apply(nodes);
+  return nodes;
+};
+const applyEdgeChanges = (changes: any, edges: Edge[]): Edge[] => {
+  if (!changes) return edges;
+  if (typeof changes.apply === 'function') return changes.apply(edges);
+  return edges;
+};
+const addEdge = (params: any, edges: Edge[]): Edge[] => [...edges, { id: `e_${Date.now()}`, ...params }];
 import type {
   ExperienceLevel,
   ValidationStageState,
@@ -86,10 +94,7 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
     get().runLiveVerification();
   },
 
-  onNodesChange: (changes) => {
-    set((s) => ({ nodes: applyNodeChanges(changes, s.nodes) }));
-    get().runLiveVerification();
-  },
+  onNodesChange: (changes) => { set((s) => ({ nodes: applyNodeChanges(changes, s.nodes) })); const list = Array.isArray(changes) ? changes : [changes]; if (list.some((c: any) => c?.type === 'remove' || c?.type === 'add')) { get().runLiveVerification(); } },
 
   onEdgesChange: (changes) => {
     set((s) => ({ edges: applyEdgeChanges(changes, s.edges) }));
@@ -139,6 +144,18 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
 }));
 
 // Selector helper for the active Risk & Portfolio node
+const DEFAULT_RISK_NODE = {
+  id: 'default-risk',
+  type: 'riskPortfolioNode',
+  position: { x: 1100, y: 140 },
+  data: {
+    label: 'Drawdown Alert (5%)',
+    drawdownAlertPct: 5,
+    drawdownAction: 'alert_only' as const,
+    userOptInAutoClose: false,
+  },
+};
+
 export const selectRiskNode = (s: BuilderState): { id: string; data: RiskPortfolioNodeData } | null => {
   const found = s.nodes.find((n) => n.type === 'riskPortfolioNode');
   if (!found) return null;

@@ -53,6 +53,21 @@ function buildPineIndicatorExpr(rule: IndicatorRule): string {
     }
     case "ICHIMOKU":
       return `math.avg(ta.lowest(9), ta.highest(9))${offset}`;
+    case "AO":
+      return `ta.ao()${offset}`;
+    case "STDDEV":
+      return `ta.stdev(${src}, ${p})${offset}`;
+    case "DEMARKER":
+      return `(ta.sma(math.max(high - high[1], 0), ${p}) / math.max(ta.sma(math.max(high - high[1], 0), ${p}) + ta.sma(math.max(low[1] - low, 0), ${p}), 1e-10))${offset}`;
+    case "STOCHASTIC": {
+      const k = rule.params.kPeriod ?? p;
+      const slow = rule.params.slowing ?? 3;
+      return `ta.sma(ta.stoch(close, high, low, ${k}), ${slow})${offset}`;
+    }
+    case "OBV":
+      return `ta.obv${offset}`;
+    case "MFI":
+      return `ta.mfi(hlc3, ${p})${offset}`;
   }
 }
 

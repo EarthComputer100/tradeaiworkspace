@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ReactFlow,
   Background,
+  useNodesState,
+  useEdgesState,
   Controls,
   BackgroundVariant,
   type NodeTypes,
@@ -57,6 +59,40 @@ export default function BuilderWorkspacePage() {
     runLiveVerification,
   } = useBuilderStore();
 
+  const [flowNodes, setFlowNodes, onFlowNodesChange] = useNodesState(nodes);
+  const [flowEdges, setFlowEdges, onFlowEdgesChange] = useEdgesState(edges);
+
+  useEffect(() => {
+    setFlowNodes(nodes);
+  }, [nodes, setFlowNodes]);
+
+  useEffect(() => {
+    setFlowEdges(edges);
+  }, [edges, setFlowEdges]);
+
+  const handleNodesDelete = (deleted: any[]) => {
+    const ids = new Set(deleted.map((n) => n.id));
+    useBuilderStore.setState((s: any) => ({
+      nodes: s.nodes.filter((n: any) => !ids.has(n.id)),
+      selectedNodeId: ids.has(s.selectedNodeId) ? null : s.selectedNodeId,
+    }));
+    runLiveVerification();
+  };
+
+  const handleEdgesDelete = (deleted: any[]) => {
+    const ids = new Set(deleted.map((e) => e.id));
+    useBuilderStore.setState((s: any) => ({
+      edges: s.edges.filter((e: any) => !ids.has(e.id)),
+    }));
+    runLiveVerification();
+  };
+  const handleNodesDragStop = (_: any, draggedNode: any) => {
+    useBuilderStore.setState((s: any) => ({
+      nodes: s.nodes.map((n: any) =>
+        n.id === draggedNode.id ? { ...n, position: draggedNode.position } : n
+      ),
+    }));
+  };
   const riskNode = useMemo(() => nodes.find((n) => n.type === 'riskPortfolioNode'), [nodes]);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
@@ -131,11 +167,16 @@ export default function BuilderWorkspacePage() {
 
         <div className="relative flex-1 bg-[#121417]">
           <ReactFlow
-            nodes={nodes}
-            edges={edges}
+            nodes={flowNodes}
+            edges={flowEdges}
             nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
+            nodesDraggable={true}
+            nodesConnectable={true}
+            onNodesChange={onFlowNodesChange}
+            onNodeDragStop={handleNodesDragStop}
+            onNodesDelete={handleNodesDelete}
+            onEdgesDelete={handleEdgesDelete}
+            onEdgesChange={onFlowEdgesChange}
             onConnect={onConnect}
             onNodeClick={(_, node) => setSelectedNodeId(node.id)}
             onPaneClick={() => setSelectedNodeId(null)}

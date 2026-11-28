@@ -12,6 +12,12 @@ export const IndicatorTypeEnum = z.enum([
   'PSAR',
   'ICHIMOKU',
   'LINEAR_REG',
+  'AO',
+  'STDDEV',
+  'DEMARKER',
+  'STOCHASTIC',
+  'OBV',
+  'MFI',
 ]);
 
 export const AppliedPriceEnum = z.enum([
@@ -51,6 +57,9 @@ export const IndicatorParamsSchema = z.object({
   deviation: z.number().positive().optional(),          // Bollinger Bands
   step: z.number().positive().optional(),               // Parabolic SAR
   maximum: z.number().positive().optional(),            // Parabolic SAR
+  kPeriod: z.number().int().positive().optional(),      // Stochastic %K
+  dPeriod: z.number().int().positive().optional(),      // Stochastic %D
+  slowing: z.number().int().positive().optional(),      // Stochastic Slowing
   appliedPrice: AppliedPriceEnum.default('CLOSE'),
   shift: z.number().int().nonnegative().default(1),     // Default 1 (closed bar) to avoid repainting
 });

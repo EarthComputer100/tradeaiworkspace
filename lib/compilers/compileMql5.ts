@@ -101,10 +101,50 @@ function buildIndicatorHandle(rule: IndicatorRule, varPrefix: string): {
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
     }
-    case "ICHIMOKU":
+        case "ICHIMOKU":
       return {
         handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
-        handleInit: `${handleVar} = iIchimoku(_Symbol, InpTimeframe, 9, 26, 52);`,
+        handleInit: ` = iIchimoku(_Symbol, InpTimeframe, 9, 26, 52);`,
+        valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
+      };
+    case "AO":
+      return {
+        handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
+        handleInit: ` = iAO(_Symbol, InpTimeframe);`,
+        valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
+      };
+    case "STDDEV":
+      return {
+        handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
+        handleInit: ` = iStdDev(_Symbol, InpTimeframe, ${period}, 0, MODE_SMA, ${price});`,
+        valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
+      };
+    case "DEMARKER":
+      return {
+        handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
+        handleInit: ` = iDeMarker(_Symbol, InpTimeframe, ${period});`,
+        valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
+      };
+    case "STOCHASTIC": {
+      const k = params.kPeriod ?? period ?? 14;
+      const d = params.dPeriod ?? 3;
+      const slow = params.slowing ?? 3;
+      return {
+        handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
+        handleInit: ` = iStochastic(_Symbol, InpTimeframe, ${k}, ${d}, ${slow}, MODE_SMA, STO_LOWHIGH);`,
+        valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
+      };
+    }
+    case "OBV":
+      return {
+        handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
+        handleInit: ` = iOBV(_Symbol, InpTimeframe, VOLUME_TICK);`,
+        valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
+      };
+    case "MFI":
+      return {
+        handleDecl: `int ${handleVar} = INVALID_HANDLE;`,
+        handleInit: ` = iMFI(_Symbol, InpTimeframe, ${period}, VOLUME_TICK);`,
         valueExpr: (s) => `GetBufferValue(${handleVar}, 0, ${s})`,
       };
   }

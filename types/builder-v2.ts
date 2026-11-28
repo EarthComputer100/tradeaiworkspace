@@ -18,7 +18,7 @@ export type BlockCategoryId =
 
 export interface IndicatorNodeData {
   group: 'core' | 'advanced';
-  indicatorCode: 'EMA' | 'SMA' | 'RSI' | 'MACD' | 'ATR' | 'BB' | 'ADX' | 'ICHIMOKU' | 'VWAP' | 'SUPERTREND';
+  indicatorCode: 'EMA' | 'SMA' | 'RSI' | 'MACD' | 'ATR' | 'BBANDS' | 'BB' | 'PSAR' | 'AO' | 'STDDEV' | 'DEMARKER' | 'STOCHASTIC' | 'OBV' | 'MFI' | 'ADX' | 'ICHIMOKU' | 'VWAP' | 'SUPERTREND';
   timeframeOverride: Timeframe; // Independent per-node timeframe
   params: Record<string, number | string>;
   shift: number;
