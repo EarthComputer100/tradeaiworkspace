@@ -14,6 +14,7 @@ import '@xyflow/react/dist/style.css';
 
 import { useBuilderStore, selectRiskNode } from '@/store/useBuilderStore';
 import { BuilderTopBar } from '@/components/canvas/BuilderTopBar';
+import { StartHereOverlay } from '@/components/canvas/StartHereOverlay';
 import { BlockLibrarySidebar } from '@/components/canvas/BlockLibrarySidebar';
 
 import { MarketNode } from '@/components/canvas/nodes/MarketNode';
@@ -96,6 +97,7 @@ export default function BuilderWorkspacePage() {
   const riskNode = useMemo(() => nodes.find((n) => n.type === 'riskPortfolioNode'), [nodes]);
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [isStartHereOpen, setIsStartHereOpen] = useState(true);
 
   const nodeTypes: NodeTypes = useMemo(
     () => ({
@@ -129,6 +131,21 @@ export default function BuilderWorkspacePage() {
     runLiveVerification();
   };
 
+  const handleApplyWizardGraph = (payload: {
+    name: string;
+    nodes: any[];
+    edges: any[];
+    experienceLevel: 'beginner' | 'intermediate' | 'advanced';
+  }) => {
+    setRobotName(payload.name);
+    setExperienceLevel(payload.experienceLevel);
+    useBuilderStore.setState({
+      nodes: payload.nodes,
+      edges: payload.edges,
+      selectedNodeId: null,
+    });
+    runLiveVerification();
+  };
   const handleDownloadCode = () => {
     if (!generatedCode) return;
     const ext = exportTarget === 'mql5' ? 'mq5' : 'pine';
@@ -166,6 +183,14 @@ export default function BuilderWorkspacePage() {
         />
 
         <div className="relative flex-1 bg-[#121417]">
+          <StartHereOverlay
+            isOpen={isStartHereOpen}
+            onClose={() => setIsStartHereOpen(false)}
+            onSelectTemplate={loadTemplate}
+            onOpenStrategyReader={() => setIsReaderOpen(true)}
+            onOpenCloudLibrary={() => setIsLibraryOpen(true)}
+            onApplyWizardGraph={handleApplyWizardGraph}
+          />
           <ReactFlow
             nodes={flowNodes}
             edges={flowEdges}
