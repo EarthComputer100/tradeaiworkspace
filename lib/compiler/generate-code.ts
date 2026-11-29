@@ -9,6 +9,37 @@ import type {
   ComparisonTarget,
 } from "@/types/strategy";
 
+export interface StrategyIntelligenceReport {
+  logicHealth: {
+    status: "Passed" | "Incomplete";
+    scoreLabel: string;
+    detail: string;
+  };
+  riskConfig: {
+    status: "Configured" | "Needs Stop-Loss";
+    drawdownMode: "Alert-Only (1%-15%)" | "Auto-Close Opt-In";
+    drawdownAlertPct: number;
+    stopLossPips: number | null;
+    takeProfitPips: number | null;
+    detail: string;
+  };
+  robustness: {
+    status: "Not Tested";
+    detail: string;
+  };
+  propRuleAlignment: {
+    status: "Baseline Ready" | "Pending Setup";
+    detail: string;
+  };
+  whyThisStrategy: {
+    marketLabel: string;
+    entrySummary: string;
+    exitSummary: string;
+    guardrailSummary: string;
+  };
+  recommendedNextAction: string;
+}
+
 export interface CompileGraphResult {
   code: string;
   plainEnglishSummary: string;
@@ -20,6 +51,7 @@ export interface CompileGraphResult {
   };
   errors: string[];
   advisories: string[];
+  intelligence: StrategyIntelligenceReport;
 }
 
 const VALID_INDICATORS = new Set<IndicatorType>([
@@ -258,6 +290,72 @@ export function compileStrategyGraph(
   const logicPassed = errors.length === 0;
   const indicatorNames = entryLong.map((r) => r.indicator).join(", ") || "Price Action";
 
+  const hasStopLoss = Boolean(positionNode && Number(positionNode.data?.stopLossPips ?? 0) > 0);
+  const slPips = hasStopLoss ? Number(positionNode?.data?.stopLossPips) : null;
+  const tpPips = positionNode && Number(positionNode.data?.takeProfitPips ?? 0) > 0
+    ? Number(positionNode.data?.takeProfitPips)
+    : null;
+  const autoCloseOptIn = Boolean(riskNode?.data?.userOptInAutoClose);
+
+  if (!hasStopLoss) {
+    advisories.push("No Stop-Loss block attached: add a Position Management block before live or demo testing.");
+  }
+
+  const entryRulesDesc = entryLong.length > 0
+    ? entryLong
+        .map((r) => `${r.indicator}(${r.params.period ?? ""})${r.params.timeframe ? ` [${r.params.timeframe}]` : ""}`)
+        .join(` ${logicCombinator} `)
+    : "No entry indicators connected yet";
+
+  const exitRulesDesc = hasStopLoss
+    ? `Stop-Loss ${slPips} pips${tpPips ? ` · Take-Profit ${tpPips} pips` : ""}${positionNode?.data?.breakEven?.enabled ? " · Break-Even Lock" : ""}`
+    : "No fixed Stop-Loss configured yet";
+
+  const guardrailDesc = autoCloseOptIn
+    ? `User opt-in position close at ${riskAlertPct}% drawdown`
+    : `Alert-only notification at ${riskAlertPct}% drawdown (positions are never auto-closed)`;
+
+  const propBaselineReady = logicPassed && hasStopLoss && riskAlertPct <= 5;
+
+  const intelligence: StrategyIntelligenceReport = {
+    logicHealth: {
+      status: logicPassed && indicatorNodes.length > 0 ? "Passed" : "Incomplete",
+      scoreLabel: indicatorNodes.length > 0 ? `${indicatorNodes.length} signal block(s) wired` : "Awaiting indicators",
+      detail: logicPassed && indicatorNodes.length > 0
+        ? `Entry logic compiles cleanly for ${symbol} (${timeframe}).`
+        : "Add at least one indicator block to complete entry logic.",
+    },
+    riskConfig: {
+      status: hasStopLoss ? "Configured" : "Needs Stop-Loss",
+      drawdownMode: autoCloseOptIn ? "Auto-Close Opt-In" : "Alert-Only (1%-15%)",
+      drawdownAlertPct: riskAlertPct,
+      stopLossPips: slPips,
+      takeProfitPips: tpPips,
+      detail: hasStopLoss
+        ? `SL ${slPips} pips · ${riskAlertPct}% alert-only drawdown threshold.`
+        : `Alert threshold set at ${riskAlertPct}%, but no Stop-Loss block is attached.`,
+    },
+    robustness: {
+      status: "Not Tested",
+      detail: "Configuration checks do not predict profitability. Run historical & out-of-sample tests before demo deployment.",
+    },
+    propRuleAlignment: {
+      status: propBaselineReady ? "Baseline Ready" : "Pending Setup",
+      detail: propBaselineReady
+        ? `Stop-loss active and drawdown alert (${riskAlertPct}%) aligns with conservative <=5% daily loss discipline.`
+        : "Requires an attached Stop-Loss block and drawdown alert <= 5% for baseline prop-rule alignment.",
+    },
+    whyThisStrategy: {
+      marketLabel: `${symbol} · ${timeframe} Chart`,
+      entrySummary: entryRulesDesc,
+      exitSummary: exitRulesDesc,
+      guardrailSummary: guardrailDesc,
+    },
+    recommendedNextAction: !hasStopLoss
+      ? "Attach a Position Management block with a defined Stop-Loss."
+      : "Export MQL5 / Pine Script v6 and run a historical backtest before demo deployment.",
+  };
+
   return {
     code,
     plainEnglishSummary: `${safeName} monitors ${symbol} (${timeframe}) using [${indicatorNames}] across ${nodeList.length} block(s) with non-custodial ${riskAlertPct}% alert-only drawdown protection.`,
@@ -269,5 +367,6 @@ export function compileStrategyGraph(
     },
     errors,
     advisories,
+    intelligence,
   };
 }

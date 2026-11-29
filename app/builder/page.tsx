@@ -15,6 +15,7 @@ import '@xyflow/react/dist/style.css';
 import { useBuilderStore, selectRiskNode } from '@/store/useBuilderStore';
 import { BuilderTopBar } from '@/components/canvas/BuilderTopBar';
 import { StartHereOverlay } from '@/components/canvas/StartHereOverlay';
+import { StrategyIntelligenceCard } from '@/components/canvas/StrategyIntelligenceCard';
 import { BlockLibrarySidebar } from '@/components/canvas/BlockLibrarySidebar';
 
 import { MarketNode } from '@/components/canvas/nodes/MarketNode';
@@ -51,6 +52,7 @@ export default function BuilderWorkspacePage() {
     updateNodeData,
     loadTemplate,
     plainEnglishSummary,
+    intelligence,
     validation,
     compileErrors,
     compileAdvisories,
@@ -222,12 +224,10 @@ export default function BuilderWorkspacePage() {
         </div>
 
         <aside className="flex w-80 xl:w-96 shrink-0 flex-col gap-3 overflow-y-auto border-l border-[#2A2F38] bg-[#14171C] p-3.5 text-xs">
-          <div className="rounded-lg border border-[#2A2F38] bg-[#181B20] p-3 space-y-1.5">
-            <div className="font-semibold tracking-wider text-[#2EBD85] uppercase text-[10px]">
-              Plain-English Strategy Summary
-            </div>
-            <p className="leading-relaxed text-[#CBD5E1]">{plainEnglishSummary}</p>
-          </div>
+          <StrategyIntelligenceCard
+            intelligence={intelligence}
+            onOpenWelcomeHub={() => setIsStartHereOpen(true)}
+          />
 
           {compileErrors.map((err: string, i: number) => (
             <div

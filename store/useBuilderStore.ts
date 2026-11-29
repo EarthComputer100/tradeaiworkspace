@@ -16,7 +16,7 @@ import type {
   ValidationStageState,
   RiskPortfolioNodeData,
 } from '@/types/builder-v2';
-import { compileStrategyGraph } from '@/lib/compiler/generate-code';
+import { compileStrategyGraph, type StrategyIntelligenceReport } from '@/lib/compiler/generate-code';
 import type { StrategyTemplate } from '@/lib/templates/starter-strategies';
 
 interface BuilderState {
@@ -32,6 +32,7 @@ interface BuilderState {
   selectedNodeId: string | null;
 
   plainEnglishSummary: string;
+  intelligence: StrategyIntelligenceReport;
   validation: ValidationStageState;
   compileErrors: string[];
   compileAdvisories: string[];
@@ -68,6 +69,36 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
   selectedNodeId: null,
 
   plainEnglishSummary: 'Add an Indicator and Condition block to begin building your strategy.',
+  intelligence: {
+    logicHealth: {
+      status: 'Incomplete',
+      scoreLabel: 'Awaiting indicators',
+      detail: 'Add an Indicator and Condition block to begin building your strategy.',
+    },
+    riskConfig: {
+      status: 'Needs Stop-Loss',
+      drawdownMode: 'Alert-Only (1%-15%)',
+      drawdownAlertPct: 5,
+      stopLossPips: null,
+      takeProfitPips: null,
+      detail: 'Default 5% alert-only drawdown protection active.',
+    },
+    robustness: {
+      status: 'Not Tested',
+      detail: 'Configuration checks are not predictions of profitability.',
+    },
+    propRuleAlignment: {
+      status: 'Pending Setup',
+      detail: 'Attach Stop-Loss and run backtest evidence.',
+    },
+    whyThisStrategy: {
+      marketLabel: 'XAUUSD · H1 Chart',
+      entrySummary: 'No entry indicators connected yet',
+      exitSummary: 'No fixed Stop-Loss configured yet',
+      guardrailSummary: 'Alert-only notification at 5% drawdown',
+    },
+    recommendedNextAction: 'Use the Guided Wizard or drop an Indicator block onto the canvas.',
+  },
   validation: {
     logicPassed: false,
     riskPolicyPassed: false,
@@ -135,6 +166,7 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
     set({
       canvasActive: result.validation.logicPassed && result.validation.riskPolicyPassed,
       plainEnglishSummary: result.plainEnglishSummary,
+      intelligence: result.intelligence,
       validation: result.validation,
       compileErrors: result.errors,
       compileAdvisories: result.advisories,
