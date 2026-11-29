@@ -17,6 +17,7 @@ import type {
   RiskPortfolioNodeData,
 } from '@/types/builder-v2';
 import { compileStrategyGraph, type StrategyIntelligenceReport } from '@/lib/compiler/generate-code';
+import { SUBSCRIPTION_TIERS, type SubscriptionTierId } from '@/lib/billing/tier-gating';
 import { generatePassportId, type StrategyPassportRecord, type VerifiedMt5Metrics } from '@/lib/passport/mt5-report-parser';
 import type { StrategyTemplate } from '@/lib/templates/starter-strategies';
 
@@ -27,6 +28,8 @@ interface BuilderState {
   experienceLevel: ExperienceLevel;
   snapToGrid: boolean;
   creditsBalance: number;
+  subscriptionTier: SubscriptionTierId;
+  exportsUsedThisMonth: number;
 
   nodes: Node[];
   edges: Edge[];
@@ -47,6 +50,8 @@ interface BuilderState {
   setExperienceLevel: (level: ExperienceLevel) => void;
   toggleSnapToGrid: () => void;
   setCreditsBalance: (balance: number) => void;
+  setSubscriptionTier: (tier: SubscriptionTierId) => void;
+  incrementExportsUsed: () => void;
   setSelectedNodeId: (id: string | null) => void;
   setExportTarget: (target: 'mql5' | 'pine') => void;
 
@@ -68,6 +73,8 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
   experienceLevel: 'beginner',
   snapToGrid: true,
   creditsBalance: 25,
+  subscriptionTier: 'free',
+  exportsUsedThisMonth: 0,
 
   nodes: [],
   edges: [],
@@ -93,8 +100,9 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
       detail: 'Configuration checks are not predictions of profitability.',
     },
     propRuleAlignment: {
-      status: 'Pending Setup',
-      detail: 'Attach Stop-Loss and run backtest evidence.',
+      baselineStatus: 'Needs Setup',
+      evaluationStatus: 'Pending Simulation',
+      detail: 'Requires Stop-Loss + drawdown alert <= 5%. Live evaluation compliance: Pending Simulation.',
     },
     whyThisStrategy: {
       marketLabel: 'XAUUSD · H1 Chart',
@@ -134,6 +142,8 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
   setExperienceLevel: (experienceLevel) => set({ experienceLevel }),
   toggleSnapToGrid: () => set((s) => ({ snapToGrid: !s.snapToGrid })),
   setCreditsBalance: (creditsBalance) => set({ creditsBalance }),
+  setSubscriptionTier: (subscriptionTier) => set({ subscriptionTier, creditsBalance: SUBSCRIPTION_TIERS[subscriptionTier].includedCredits }),
+  incrementExportsUsed: () => set((s) => ({ exportsUsedThisMonth: s.exportsUsedThisMonth + 1 })),
   setSelectedNodeId: (selectedNodeId) => set({ selectedNodeId }),
 
   setExportTarget: (exportTarget) => {

@@ -17,6 +17,8 @@ import { BuilderTopBar } from '@/components/canvas/BuilderTopBar';
 import { StartHereOverlay } from '@/components/canvas/StartHereOverlay';
 import { StrategyIntelligenceCard } from '@/components/canvas/StrategyIntelligenceCard';
 import { StrategyPassportCard } from '@/components/canvas/StrategyPassportCard';
+import { UpgradeGateModal } from '@/components/billing/UpgradeGateModal';
+import { SUBSCRIPTION_TIERS, hasTierAccess, type SubscriptionTierId } from '@/lib/billing/tier-gating';
 import { BlockLibrarySidebar } from '@/components/canvas/BlockLibrarySidebar';
 
 import { MarketNode } from '@/components/canvas/nodes/MarketNode';
@@ -44,6 +46,10 @@ export default function BuilderWorkspacePage() {
     snapToGrid,
     toggleSnapToGrid,
     creditsBalance,
+    subscriptionTier,
+    setSubscriptionTier,
+    exportsUsedThisMonth,
+    incrementExportsUsed,
     nodes,
     edges,
     onNodesChange,
@@ -104,6 +110,7 @@ export default function BuilderWorkspacePage() {
   const [isReaderOpen, setIsReaderOpen] = useState(false);
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [isStartHereOpen, setIsStartHereOpen] = useState(true);
+  const [upgradeGate, setUpgradeGate] = useState<{ open: boolean; recommended: SubscriptionTierId; reason?: string }>({ open: false, recommended: 'pro_29' });
 
   const nodeTypes: NodeTypes = useMemo(
     () => ({
@@ -154,6 +161,15 @@ export default function BuilderWorkspacePage() {
   };
   const handleDownloadCode = () => {
     if (!generatedCode) return;
+    const access = hasTierAccess(subscriptionTier, 'code_export', exportsUsedThisMonth);
+    if (!access.allowed) {
+      setUpgradeGate({
+        open: true,
+        recommended: access.requiredTier,
+        reason: access.reason,
+      });
+      return;
+    }
     const ext = exportTarget === 'mql5' ? 'mq5' : 'pine';
     const blob = new Blob([generatedCode], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -162,6 +178,7 @@ export default function BuilderWorkspacePage() {
     link.download = `${robotName.replace(/[^a-zA-Z0-9_]/g, '_')}.${ext}`;
     link.click();
     URL.revokeObjectURL(url);
+    incrementExportsUsed();
   };
 
   return (
@@ -228,6 +245,21 @@ export default function BuilderWorkspacePage() {
         </div>
 
         <aside className="flex w-80 xl:w-96 shrink-0 flex-col gap-3 overflow-y-auto border-l border-[#2A2F38] bg-[#14171C] p-3.5 text-xs">
+          <div className="flex items-center justify-between rounded-lg border border-[#2A2F38] bg-[#181B20] px-3 py-2">
+            <div>
+              <span className="text-[10px] text-[#64748B] uppercase">Active Plan: </span>
+              <span className="font-semibold text-white">
+                {SUBSCRIPTION_TIERS[subscriptionTier].name} (${SUBSCRIPTION_TIERS[subscriptionTier].priceMonthlyUsd}/mo)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUpgradeGate({ open: true, recommended: 'pro_29' })}
+              className="rounded bg-[#2EBD85]/15 px-2 py-0.5 text-[10px] font-semibold text-[#2EBD85] hover:bg-[#2EBD85]/25"
+            >
+              Plans
+            </button>
+          </div>
           <StrategyIntelligenceCard
             intelligence={intelligence}
             onOpenWelcomeHub={() => setIsStartHereOpen(true)}
@@ -309,6 +341,14 @@ export default function BuilderWorkspacePage() {
       <CloudLibraryDrawer
         isOpen={isLibraryOpen}
         onClose={() => setIsLibraryOpen(false)}
+      />
+      <UpgradeGateModal
+        isOpen={upgradeGate.open}
+        onClose={() => setUpgradeGate((s) => ({ ...s, open: false }))}
+        currentTier={subscriptionTier}
+        recommendedTier={upgradeGate.recommended}
+        gateReason={upgradeGate.reason}
+        onSelectPreviewTier={(tier) => setSubscriptionTier(tier)}
       />
     </div>
   );
