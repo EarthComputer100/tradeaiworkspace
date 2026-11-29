@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import type { StrategyIntelligenceReport } from '@/lib/compiler/generate-code';
 
 interface StrategyIntelligenceCardProps {
@@ -121,12 +122,12 @@ export function StrategyIntelligenceCard({
             <div className="text-[10px] text-[#94A3B8]">4. Prop-Rule Check</div>
             <div
               className={`mt-0.5 text-xs font-semibold ${
-                propRuleAlignment.status === 'Baseline Ready'
+                propRuleAlignment.baselineStatus === 'Baseline Ready'
                   ? 'text-[#38BDF8]'
                   : 'text-[#D99B26]'
               }`}
             >
-              {propRuleAlignment.status}
+              {propRuleAlignment.baselineStatus}
             </div>
             <div className="mt-0.5 text-[10px] text-[#64748B]">
               DD Alert: {riskConfig.drawdownAlertPct}%

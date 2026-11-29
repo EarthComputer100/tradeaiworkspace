@@ -28,7 +28,8 @@ export interface StrategyIntelligenceReport {
     detail: string;
   };
   propRuleAlignment: {
-    status: "Baseline Ready" | "Pending Setup";
+    baselineStatus: "Baseline Ready" | "Needs Setup";
+    evaluationStatus: "Pending Simulation";
     detail: string;
   };
   whyThisStrategy: {
@@ -340,7 +341,8 @@ export function compileStrategyGraph(
       detail: "Configuration checks do not predict profitability. Run historical & out-of-sample tests before demo deployment.",
     },
     propRuleAlignment: {
-      status: propBaselineReady ? "Baseline Ready" : "Pending Setup",
+      baselineStatus: propBaselineReady ? "Baseline Ready" : "Needs Setup",
+      evaluationStatus: "Pending Simulation",
       detail: propBaselineReady
         ? `Stop-loss active and drawdown alert (${riskAlertPct}%) aligns with conservative <=5% daily loss discipline.`
         : "Requires an attached Stop-Loss block and drawdown alert <= 5% for baseline prop-rule alignment.",
