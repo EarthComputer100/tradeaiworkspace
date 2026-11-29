@@ -17,6 +17,7 @@ import type {
   RiskPortfolioNodeData,
 } from '@/types/builder-v2';
 import { compileStrategyGraph, type StrategyIntelligenceReport } from '@/lib/compiler/generate-code';
+import { generatePassportId, type StrategyPassportRecord, type VerifiedMt5Metrics } from '@/lib/passport/mt5-report-parser';
 import type { StrategyTemplate } from '@/lib/templates/starter-strategies';
 
 interface BuilderState {
@@ -33,6 +34,8 @@ interface BuilderState {
 
   plainEnglishSummary: string;
   intelligence: StrategyIntelligenceReport;
+  passport: StrategyPassportRecord;
+  passportRevision: number;
   validation: ValidationStageState;
   compileErrors: string[];
   compileAdvisories: string[];
@@ -54,6 +57,8 @@ interface BuilderState {
 
   loadTemplate: (template: StrategyTemplate) => void;
   runLiveVerification: () => void;
+  attachVerifiedMt5Report: (metrics: VerifiedMt5Metrics) => void;
+  clearVerifiedMt5Report: () => void;
 }
 
 export const useBuilderStore = create<BuilderState>()((set, get) => ({
@@ -108,6 +113,17 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
   compileErrors: [],
   compileAdvisories: [],
   generatedCode: '',
+  passportRevision: 1,
+  passport: {
+    passportId: 'TAW-100128',
+    version: '1.01',
+    createdAt: '2026-11-29',
+    developmentMethod: 'Manual Canvas',
+    logicStatus: 'Pending',
+    compilerStatus: 'Pending',
+    evidenceStatus: 'Unavailable',
+    mt5Metrics: null,
+  },
   exportTarget: 'mql5',
 
   setRobotName: (robotName) => {
@@ -148,6 +164,29 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
     get().runLiveVerification();
   },
 
+  attachVerifiedMt5Report: (metrics) => {
+    set((s) => ({
+      passport: {
+        ...s.passport,
+        evidenceStatus: 'MT5-Verified',
+        mt5Metrics: metrics,
+      },
+      validation: {
+        ...s.validation,
+        backtestCompleted: true,
+      },
+    }));
+  },
+
+  clearVerifiedMt5Report: () => {
+    set((s) => ({
+      passport: {
+        ...s.passport,
+        evidenceStatus: 'Unavailable',
+        mt5Metrics: null,
+      },
+    }));
+  },
   loadTemplate: (template) => {
     set({
       robotName: template.name.replace(/\s+/g, '_'),

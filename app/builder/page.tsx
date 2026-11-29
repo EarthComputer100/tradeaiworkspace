@@ -16,6 +16,7 @@ import { useBuilderStore, selectRiskNode } from '@/store/useBuilderStore';
 import { BuilderTopBar } from '@/components/canvas/BuilderTopBar';
 import { StartHereOverlay } from '@/components/canvas/StartHereOverlay';
 import { StrategyIntelligenceCard } from '@/components/canvas/StrategyIntelligenceCard';
+import { StrategyPassportCard } from '@/components/canvas/StrategyPassportCard';
 import { BlockLibrarySidebar } from '@/components/canvas/BlockLibrarySidebar';
 
 import { MarketNode } from '@/components/canvas/nodes/MarketNode';
@@ -53,6 +54,9 @@ export default function BuilderWorkspacePage() {
     loadTemplate,
     plainEnglishSummary,
     intelligence,
+    passport,
+    attachVerifiedMt5Report,
+    clearVerifiedMt5Report,
     validation,
     compileErrors,
     compileAdvisories,
@@ -227,6 +231,17 @@ export default function BuilderWorkspacePage() {
           <StrategyIntelligenceCard
             intelligence={intelligence}
             onOpenWelcomeHub={() => setIsStartHereOpen(true)}
+          />
+
+          <StrategyPassportCard
+            robotName={robotName}
+            symbol={String((nodes.find((n) => n.type === 'marketNode')?.data as any)?.symbol || 'XAUUSD')}
+            timeframe={String((nodes.find((n) => n.type === 'marketNode')?.data as any)?.timeframe || 'H1')}
+            riskPerTradePct={Number((nodes.find((n) => n.type === 'riskPortfolioNode')?.data as any)?.riskPerTradePct ?? 1)}
+            drawdownAlertPct={intelligence.riskConfig.drawdownAlertPct}
+            passport={passport}
+            onAttachMt5Report={attachVerifiedMt5Report}
+            onClearMt5Report={clearVerifiedMt5Report}
           />
 
           {compileErrors.map((err: string, i: number) => (
