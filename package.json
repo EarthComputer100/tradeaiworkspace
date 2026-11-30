@@ -1,35 +1,37 @@
 {
-    "name":  "tradeaiworkspace",
-    "version":  "0.1.0",
-    "private":  true,
-    "scripts":  {
-                    "dev":  "next dev",
-                    "build":  "next build",
-                    "start":  "next start",
-                    "lint":  "eslint",
-                    "audit:engine":  "npx tsx scripts/spencer-canvas-audit.ts"
-                },
-    "dependencies":  {
-                         "@google/genai":  "^3.6.1",
-                         "@supabase/auth-helpers-nextjs":  "^0.15.0",
-                         "@supabase/ssr":  "^0.12.7",
-                         "@supabase/supabase-js":  "^2.119.2",
-                         "@xyflow/react":  "^13.0.3",
-                         "next":  "16.4.6",
-                         "react":  "19.3.0",
-                         "react-dom":  "19.3.0",
-                         "stripe":  "^23.1.0",
-                         "zod":  "^4.6.7",
-                         "zustand":  "^5.1.0"
-                     },
-    "devDependencies":  {
-                            "@tailwindcss/turbopack":  "4.3.3",
-                            "@types/node":  "^20",
-                            "@types/react":  "^19",
-                            "@types/react-dom":  "^19",
-                            "eslint":  "^9",
-                            "eslint-config-next":  "16.4.6",
-                            "tailwindcss":  "4.3.3",
-                            "typescript":  "^5"
-                        }
+    "name": "tradeaiworkspace",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "lint": "eslint",
+        "audit:engine": "npx tsx scripts/spencer-canvas-audit.ts"
+    },
+    "dependencies": {
+        "@google/genai": "^3.6.1",
+        "@paddle/paddle-js": "^1.6.6",
+        "@paddle/paddle-node-sdk": "^3.12.0",
+        "@supabase/auth-helpers-nextjs": "^0.15.0",
+        "@supabase/ssr": "^0.12.7",
+        "@supabase/supabase-js": "^2.119.2",
+        "@xyflow/react": "^13.0.3",
+        "next": "16.4.6",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "stripe": "^23.1.0",
+        "zod": "^4.6.7",
+        "zustand": "^5.1.0"
+    },
+    "devDependencies": {
+        "@tailwindcss/turbopack": "4.3.3",
+        "@types/node": "^20",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "eslint": "^9",
+        "eslint-config-next": "16.4.6",
+        "tailwindcss": "4.3.3",
+        "typescript": "^5"
+    }
 }

@@ -232,14 +232,15 @@ export function StartHereOverlay({
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0B0D10]/85 p-4 backdrop-blur-sm">
       <div className="w-full max-w-4xl rounded-xl border border-[#2A2F38] bg-[#14171C] shadow-2xl overflow-hidden">
+        {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-[#2A2F38] bg-[#181B20] px-6 py-4">
           <div>
             <div className="text-[11px] font-semibold tracking-wider text-[#2EBD85] uppercase">
-              TradeaiWorkSpace · Discover · Build · Validate · Test · Automate
+              TradeaiWorkSpace ยท Discover ยท Build ยท Validate ยท Test ยท Automate
             </div>
             <h2 className="mt-0.5 text-lg font-semibold text-white">
               {view === 'hub' && 'Choose how you would like to build your strategy'}
-              {view === 'wizard' && `Guided Strategy Architect · Step ${step} of 4`}
+              {view === 'wizard' && `Guided Strategy Architect ยท Step ${step} of 4`}
               {view === 'templates' && 'Verified Starter Blueprints'}
             </h2>
           </div>
@@ -254,7 +255,7 @@ export function StartHereOverlay({
                 }}
                 className="rounded border border-[#2A2F38] bg-[#121417] px-3 py-1.5 text-xs text-[#CBD5E1] hover:border-[#2EBD85]/50 hover:text-white"
               >
-                ← All Modes
+                โ All Modes
               </button>
             )}
             <button
@@ -263,14 +264,16 @@ export function StartHereOverlay({
               className="rounded border border-[#2A2F38] bg-[#121417] px-2.5 py-1.5 text-xs text-[#94A3B8] hover:text-white"
               title="Close welcome overlay"
             >
-              ✕
+              โ•
             </button>
           </div>
         </div>
 
+        {/* VIEW 1: 3-MODE HUB */}
         {view === 'hub' && (
           <div className="p-6 space-y-5">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {/* Mode 1: AI Guided Builder */}
               <button
                 type="button"
                 onClick={() => {
@@ -291,10 +294,11 @@ export function StartHereOverlay({
                   </p>
                 </div>
                 <div className="mt-5 text-xs font-semibold text-[#2EBD85]">
-                  Start 4-Step Wizard →
+                  Start 4-Step Wizard โ’
                 </div>
               </button>
 
+              {/* Mode 2: Starter Template Library */}
               <button
                 type="button"
                 onClick={() => setView('templates')}
@@ -312,10 +316,11 @@ export function StartHereOverlay({
                   </p>
                 </div>
                 <div className="mt-5 text-xs font-semibold text-[#38BDF8]">
-                  Browse {STARTER_STRATEGY_TEMPLATES.length} Templates →
+                  Browse {STARTER_STRATEGY_TEMPLATES.length} Templates โ’
                 </div>
               </button>
 
+              {/* Mode 3: Professional Strategy Canvas */}
               <button
                 type="button"
                 onClick={onClose}
@@ -333,11 +338,12 @@ export function StartHereOverlay({
                   </p>
                 </div>
                 <div className="mt-5 text-xs font-semibold text-[#D99B26]">
-                  Open Visual Canvas →
+                  Open Visual Canvas โ’
                 </div>
               </button>
             </div>
 
+            {/* Universal Bridge Row: AI Strategy Reader + Cloud Library */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#2A2F38] bg-[#121417] px-4 py-3 text-xs">
               <div className="text-[#94A3B8]">
                 Have trading notes, a YouTube breakdown, or a saved cloud strategy?
@@ -368,8 +374,10 @@ export function StartHereOverlay({
           </div>
         )}
 
+        {/* VIEW 2: 4-STEP GUIDED WIZARD */}
         {view === 'wizard' && (
           <div className="p-6 space-y-5">
+            {/* Progress Bar */}
             <div className="grid grid-cols-4 gap-2">
               {[1, 2, 3, 4].map((num) => (
                 <div
@@ -494,7 +502,7 @@ export function StartHereOverlay({
                     {
                       id: 'active' as RiskProfileChoice,
                       title: 'Active (1.5% / Trade)',
-                      desc: '8.0% alert-only drawdown threshold (within 1%–15% limit).',
+                      desc: '8.0% alert-only drawdown threshold (within 1%โ€“15% limit).',
                     },
                   ].map((r) => (
                     <button
@@ -518,6 +526,7 @@ export function StartHereOverlay({
               </div>
             )}
 
+            {/* Wizard Navigation Footer */}
             <div className="flex items-center justify-between border-t border-[#2A2F38] pt-4">
               <button
                 type="button"
@@ -525,7 +534,7 @@ export function StartHereOverlay({
                 onClick={() => setStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
                 className="rounded border border-[#2A2F38] bg-[#181B20] px-4 py-1.5 text-xs text-[#CBD5E1] disabled:opacity-40"
               >
-                ← Back
+                โ Back
               </button>
 
               {step < 4 ? (
@@ -534,7 +543,7 @@ export function StartHereOverlay({
                   onClick={() => setStep((s) => ((s + 1) as 1 | 2 | 3 | 4))}
                   className="rounded bg-[#2EBD85] px-5 py-1.5 text-xs font-semibold text-[#0B0D10] hover:bg-[#34D399]"
                 >
-                  Next Step →
+                  Next Step โ’
                 </button>
               ) : (
                 <button
@@ -542,13 +551,14 @@ export function StartHereOverlay({
                   onClick={handleGenerateFromWizard}
                   className="rounded bg-[#2EBD85] px-5 py-1.5 text-xs font-semibold text-[#0B0D10] hover:bg-[#34D399]"
                 >
-                  Build Strategy on Canvas ✓
+                  Build Strategy on Canvas โ“
                 </button>
               )}
             </div>
           </div>
         )}
 
+        {/* VIEW 3: ONE-CLICK STARTER TEMPLATES */}
         {view === 'templates' && (
           <div className="p-6">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -561,7 +571,7 @@ export function StartHereOverlay({
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-white">{tpl.name}</span>
                       <span className="rounded bg-[#22262E] px-2 py-0.5 font-mono text-[10px] text-[#2EBD85]">
-                        {tpl.recommendedSymbol} · {tpl.defaultTimeframe}
+                        {tpl.recommendedSymbol} ยท {tpl.defaultTimeframe}
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-[#94A3B8]">
