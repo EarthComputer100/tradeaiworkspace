@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import type { Node, Edge, Connection, OnNodesChange, OnEdgesChange, OnConnect } from '@xyflow/react';
 const applyNodeChanges = (changes: any, nodes: Node[]): Node[] => {
   if (!changes) return nodes;

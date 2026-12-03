@@ -1,77 +1,77 @@
-﻿export interface Mql5CompilerConfig {
-  symbols?: string[];
-  entryTimeframe?: string;
-  timeframe?: string;
-  strategyId?: string;
-  webhookSecret?: string;
-  statusPingUrl?: string;
-  indicators?: {
-    fastEma?: number;
-    slowEma?: number;
-    atrPeriod?: number;
-    minAtrThreshold?: number;
-    rsiPeriod?: number;
-    rsiOversold?: number;
-    [key: string]: unknown;
-  };
-  riskGuardrails?: {
-    maxRiskPerTradePct?: number;
-    drawdownAlertPct?: number;
-    drawdownAction?: "alert_only" | "auto_close" | string;
-    enablePushAlert?: boolean;
-    enableEmailAlert?: boolean;
-    rolloverPauseStartUtc?: string;
-    rolloverPauseEndUtc?: string;
-    [key: string]: unknown;
-  };
-  executionGuards?: {
-    maxRiskPerTradePct?: number;
-    drawdownAlertPct?: number;
-    drawdownAction?: "alert_only" | "auto_close" | string;
-    enablePushAlert?: boolean;
-    enableEmailAlert?: boolean;
-    [key: string]: unknown;
-  };
-  drawdownAlertPct?: number;
-  drawdownAction?: "alert_only" | "auto_close" | string;
-  [key: string]: unknown;
+export interface Mql5CompilerConfig {
+ symbols?: string[];
+ entryTimeframe?: string;
+ timeframe?: string;
+ strategyId?: string;
+ webhookSecret?: string;
+ statusPingUrl?: string;
+ indicators?: {
+ fastEma?: number;
+ slowEma?: number;
+ atrPeriod?: number;
+ minAtrThreshold?: number;
+ rsiPeriod?: number;
+ rsiOversold?: number;
+ [key: string]: unknown;
+ };
+ riskGuardrails?: {
+ maxRiskPerTradePct?: number;
+ drawdownAlertPct?: number;
+ drawdownAction?: "alert_only" | "auto_close" | string;
+ enablePushAlert?: boolean;
+ enableEmailAlert?: boolean;
+ rolloverPauseStartUtc?: string;
+ rolloverPauseEndUtc?: string;
+ [key: string]: unknown;
+ };
+ executionGuards?: {
+ maxRiskPerTradePct?: number;
+ drawdownAlertPct?: number;
+ drawdownAction?: "alert_only" | "auto_close" | string;
+ enablePushAlert?: boolean;
+ enableEmailAlert?: boolean;
+ [key: string]: unknown;
+ };
+ drawdownAlertPct?: number;
+ drawdownAction?: "alert_only" | "auto_close" | string;
+ [key: string]: unknown;
 }
 
 export function generateMql5Code(
-  config: Mql5CompilerConfig,
-  options?: { strategyName?: string; magicNumber?: number; userIdWatermark?: string }
+ config: Mql5CompilerConfig,
+ options?: { strategyName?: string; magicNumber?: number; userIdWatermark?: string }
 ): string {
-  const safeName = (options?.strategyName || "TradeaiWorkSpace_EA").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const magic = options?.magicNumber ?? 20261128;
+ const safeName = (options?.strategyName || "TradeaiWorkSpace_EA").replace(/[^a-zA-Z0-9_-]/g, "_");
+ const magic = options?.magicNumber ?? 20261128;
 
-  const symbols = Array.isArray(config.symbols) && config.symbols.length > 0 ? config.symbols : ["XAUUSD"];
-  const symbol = symbols[0];
-  const timeframe = String(config.entryTimeframe || config.timeframe || "H1");
+ const symbols = Array.isArray(config.symbols) && config.symbols.length > 0 ? config.symbols : ["XAUUSD"];
+ const symbol = symbols[0];
+ const timeframe = String(config.entryTimeframe || config.timeframe || "H1");
 
-  const ind = config.indicators ?? {};
-  const fastEma = Number(ind.fastEma ?? 9);
-  const slowEma = Number(ind.slowEma ?? 21);
-  const atrPeriod = Number(ind.atrPeriod ?? 14);
-  const minAtrThreshold = Number(ind.minAtrThreshold ?? 1.5);
+ const ind = config.indicators ?? {};
+ const fastEma = Number(ind.fastEma ?? 9);
+ const slowEma = Number(ind.slowEma ?? 21);
+ const atrPeriod = Number(ind.atrPeriod ?? 14);
+ const minAtrThreshold = Number(ind.minAtrThreshold ?? 1.5);
 
-  const guards = config.riskGuardrails ?? config.executionGuards ?? {};
-  const rawDd = Number(guards.drawdownAlertPct ?? config.drawdownAlertPct ?? 5);
-  const clampedDd = Math.max(1, Math.min(15, Number.isFinite(rawDd) ? rawDd : 5));
-  const action = guards.drawdownAction ?? config.drawdownAction ?? "alert_only";
-  const autoCloseDefault = action === "auto_close";
-  const enablePushAlert = guards.enablePushAlert ?? true;
-  const enableEmailAlert = guards.enableEmailAlert ?? true;
+ const guards = config.riskGuardrails ?? config.executionGuards ?? {};
+ const rawDd = Number(guards.drawdownAlertPct ?? config.drawdownAlertPct ?? 5);
+ const clampedDd = Math.max(1, Math.min(15, Number.isFinite(rawDd) ? rawDd : 5));
+ const action = guards.drawdownAction ?? config.drawdownAction ?? "alert_only";
+ const autoCloseDefault = action === "auto_close";
+ const enablePushAlert = guards.enablePushAlert ?? true;
+ const enableEmailAlert = guards.enableEmailAlert ?? true;
 
-  const strategyId = String(config.strategyId || safeName);
-  const webhookSecret = String(config.webhookSecret || "tws_live_secret");
-  const statusPingUrl = String(config.statusPingUrl || "https://tradeaiworkspace.com/api/ea/status-ping");
+ const strategyId = String(config.strategyId || safeName);
+ const webhookSecret = String(config.webhookSecret || "tws_live_secret");
+ const statusPingUrl = String(config.statusPingUrl || "https://tradeaiworkspace.com/api/ea/status-ping");
 
-  return `//+------------------------------------------------------------------+
+ return `//+------------------------------------------------------------------+
 //| ${safeName}.mq5
 //| Generated by TradeaiWorkSpace Builder
 //| Symbol: ${symbol} | Timeframe: ${timeframe}
 //| NOTE: Whitelist https://tradeaiworkspace.com in MT5:
-//|       Tools -> Options -> Expert Advisors -> Allow WebRequest
+//| Tools -> Options -> Expert Advisors -> Allow WebRequest
 //+------------------------------------------------------------------+
 #property strict
 #include <Trade\\Trade.mqh>
@@ -79,113 +79,113 @@ export function generateMql5Code(
 CTrade trade;
 
 //--- 1. User-Configurable Inputs & Drawdown Guardrail (1% - 15%)
-input ulong  InpMagicNumber         = ${magic};
-input double InpLotSize             = 0.01;
-input int    InpFastEMA             = ${fastEma};
-input int    InpSlowEMA             = ${slowEma};
-input int    InpATRPeriod           = ${atrPeriod};
-input double InpMinATRThreshold     = ${minAtrThreshold};
-input double InpDrawdownAlertPct    = ${clampedDd.toFixed(1)}; // Drawdown Guardrail (1% - 15%)
-input bool   InpAutoCloseOnDrawdown = ${autoCloseDefault}; // Default: false (Notification-Only)
-input bool   InpEnablePushAlert     = ${enablePushAlert};
-input bool   InpEnableEmailAlert    = ${enableEmailAlert};
-input double InpPartialClosePct     = 50.0;  // Partial TP volume %
-input int    InpBreakEvenPoints     = 150;   // Move SL to BE after +points
+input ulong InpMagicNumber = ${magic};
+input double InpLotSize = 0.01;
+input int InpFastEMA = ${fastEma};
+input int InpSlowEMA = ${slowEma};
+input int InpATRPeriod = ${atrPeriod};
+input double InpMinATRThreshold = ${minAtrThreshold};
+input double InpDrawdownAlertPct = ${clampedDd.toFixed(1)}; // Drawdown Guardrail (1% - 15%)
+input bool InpAutoCloseOnDrawdown = ${autoCloseDefault}; // Default: false (Notification-Only)
+input bool InpEnablePushAlert = ${enablePushAlert};
+input bool InpEnableEmailAlert = ${enableEmailAlert};
+input double InpPartialClosePct = 50.0; // Partial TP volume %
+input int InpBreakEvenPoints = 150; // Move SL to BE after +points
 
 //--- 2. Live Status Ping Settings (Tools -> Options -> Expert Advisors)
-input bool   InpEnableStatusPing     = true;
-input string InpStatusPingUrl        = "${statusPingUrl}";
-input string InpStrategyId          = "${strategyId}";
-input string InpWebhookSecret       = "${webhookSecret}";
-input int    InpStatusPingSec        = 60;    // Status ping interval in seconds
+input bool InpEnableStatusPing = true;
+input string InpStatusPingUrl = "${statusPingUrl}";
+input string InpStrategyId = "${strategyId}";
+input string InpWebhookSecret = "${webhookSecret}";
+input int InpStatusPingSec = 60; // Status ping interval in seconds
 
 double g_peakBalance = 0.0;
-bool   g_ddAlertSent = false;
+bool g_ddAlertSent = false;
 
 //+------------------------------------------------------------------+
 int OnInit()
 {
-   trade.SetExpertMagicNumber(InpMagicNumber);
-   g_peakBalance = AccountInfoDouble(ACCOUNT_BALANCE);
+ trade.SetExpertMagicNumber(InpMagicNumber);
+ g_peakBalance = AccountInfoDouble(ACCOUNT_BALANCE);
 
-   if(InpEnableStatusPing && !MQLInfoInteger(MQL_TESTER))
-   {
-      EventSetTimer(MathMax(10, InpStatusPingSec));
-      SendWorkspaceStatusPing(InpStatusPingUrl, InpStrategyId, InpWebhookSecret, 0.0);
-   }
-   return(INIT_SUCCEEDED);
+ if(InpEnableStatusPing && !MQLInfoInteger(MQL_TESTER))
+ {
+ EventSetTimer(MathMax(10, InpStatusPingSec));
+ SendWorkspaceStatusPing(InpStatusPingUrl, InpStrategyId, InpWebhookSecret, 0.0);
+ }
+ return(INIT_SUCCEEDED);
 }
 
 //+------------------------------------------------------------------+
 void OnDeinit(const int reason)
 {
-   EventKillTimer();
+ EventKillTimer();
 }
 
 //+------------------------------------------------------------------+
 void OnTimer()
 {
-   if(!InpEnableStatusPing || MQLInfoInteger(MQL_TESTER)) return;
+ if(!InpEnableStatusPing || MQLInfoInteger(MQL_TESTER)) return;
 
-   double equity = AccountInfoDouble(ACCOUNT_EQUITY);
-   double ddPct  = (g_peakBalance > 0.0) ? MathMax(0.0, ((g_peakBalance - equity) / g_peakBalance) * 100.0) : 0.0;
-   SendWorkspaceStatusPing(InpStatusPingUrl, InpStrategyId, InpWebhookSecret, ddPct);
+ double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+ double ddPct = (g_peakBalance > 0.0) ? MathMax(0.0, ((g_peakBalance - equity) / g_peakBalance) * 100.0) : 0.0;
+ SendWorkspaceStatusPing(InpStatusPingUrl, InpStrategyId, InpWebhookSecret, ddPct);
 }
 
 //+------------------------------------------------------------------+
 void OnTick()
 {
-   // 1. Check 1%-15% Drawdown Guardrail first
-   CheckDrawdownGuardrail();
+ // 1. Check 1%-15% Drawdown Guardrail first
+ CheckDrawdownGuardrail();
 
-   // 2. Ticket-level CTrade management (Breakeven & Partial Close)
-   ManageOpenPositions();
+ // 2. Ticket-level CTrade management (Breakeven & Partial Close)
+ ManageOpenPositions();
 }
 
 //+------------------------------------------------------------------+
-//| 1% - 15% Drawdown Guardrail (Notification-Only Default)          |
+//| 1% - 15% Drawdown Guardrail (Notification-Only Default) |
 //+------------------------------------------------------------------+
 void CheckDrawdownGuardrail()
 {
-   double balance = AccountInfoDouble(ACCOUNT_BALANCE);
-   double equity  = AccountInfoDouble(ACCOUNT_EQUITY);
-   if(balance > g_peakBalance) g_peakBalance = balance;
-   if(g_peakBalance <= 0.0) return;
+ double balance = AccountInfoDouble(ACCOUNT_BALANCE);
+ double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+ if(balance > g_peakBalance) g_peakBalance = balance;
+ if(g_peakBalance <= 0.0) return;
 
-   double clampedLimit = MathMax(1.0, MathMin(15.0, InpDrawdownAlertPct));
-   double currentDdPct = ((g_peakBalance - equity) / g_peakBalance) * 100.0;
+ double clampedLimit = MathMax(1.0, MathMin(15.0, InpDrawdownAlertPct));
+ double currentDdPct = ((g_peakBalance - equity) / g_peakBalance) * 100.0;
 
-   if(currentDdPct >= clampedLimit)
-   {
-      if(!g_ddAlertSent)
-      {
-         string msg = StringFormat("[%s] Drawdown Guardrail Triggered: %.2f%% (Limit: %.1f%%)",
-                                   _Symbol, currentDdPct, clampedLimit);
-         Alert(msg);
-         if(InpEnablePushAlert)  SendNotification(msg);
-         if(InpEnableEmailAlert) SendMail("TradeaiWorkSpace Drawdown Alert", msg);
-         g_ddAlertSent = true;
-      }
+ if(currentDdPct >= clampedLimit)
+ {
+ if(!g_ddAlertSent)
+ {
+ string msg = StringFormat("[%s] Drawdown Guardrail Triggered: %.2f%% (Limit: %.1f%%)",
+ _Symbol, currentDdPct, clampedLimit);
+ Alert(msg);
+ if(InpEnablePushAlert) SendNotification(msg);
+ if(InpEnableEmailAlert) SendMail("TradeaiWorkSpace Drawdown Alert", msg);
+ g_ddAlertSent = true;
+ }
 
-      // Only close positions if user explicitly opted into InpAutoCloseOnDrawdown
-      if(InpAutoCloseOnDrawdown)
-      {
-         for(int i = PositionsTotal() - 1; i >= 0; i--)
-         {
-            ulong ticket = PositionGetTicket(i);
-            if(PositionSelectByTicket(ticket) &&
-               PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber &&
-               PositionGetString(POSITION_SYMBOL) == _Symbol)
-            {
-               trade.PositionClose(ticket);
-            }
-         }
-      }
-   }
-   else if(currentDdPct < clampedLimit * 0.8)
-   {
-      g_ddAlertSent = false;
-   }
+ // Only close positions if user explicitly opted into InpAutoCloseOnDrawdown
+ if(InpAutoCloseOnDrawdown)
+ {
+ for(int i = PositionsTotal() - 1; i >= 0; i--)
+ {
+ ulong ticket = PositionGetTicket(i);
+ if(PositionSelectByTicket(ticket) &&
+ PositionGetInteger(POSITION_MAGIC) == (long)InpMagicNumber &&
+ PositionGetString(POSITION_SYMBOL) == _Symbol)
+ {
+ trade.PositionClose(ticket);
+ }
+ }
+ }
+ }
+ else if(currentDdPct < clampedLimit * 0.8)
+ {
+ g_ddAlertSent = false;
+ }
 }
 
 //+------------------------------------------------------------------+
@@ -193,92 +193,92 @@ void CheckDrawdownGuardrail()
 //+------------------------------------------------------------------+
 void ManageOpenPositions()
 {
-   double point   = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
-   double volStep = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
-   double minVol  = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
+ double point = SymbolInfoDouble(_Symbol, SYMBOL_POINT);
+ double volStep = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
+ double minVol = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
 
-   for(int i = PositionsTotal() - 1; i >= 0; i--)
-   {
-      ulong ticket = PositionGetTicket(i);
-      if(!PositionSelectByTicket(ticket)) continue;
-      if(PositionGetInteger(POSITION_MAGIC) != (long)InpMagicNumber) continue;
-      if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
+ for(int i = PositionsTotal() - 1; i >= 0; i--)
+ {
+ ulong ticket = PositionGetTicket(i);
+ if(!PositionSelectByTicket(ticket)) continue;
+ if(PositionGetInteger(POSITION_MAGIC) != (long)InpMagicNumber) continue;
+ if(PositionGetString(POSITION_SYMBOL) != _Symbol) continue;
 
-      long   posType   = PositionGetInteger(POSITION_TYPE);
-      double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
-      double currPrice = PositionGetDouble(POSITION_PRICE_CURRENT);
-      double sl        = PositionGetDouble(POSITION_SL);
-      double tp        = PositionGetDouble(POSITION_TP);
-      double volume    = PositionGetDouble(POSITION_VOLUME);
+ long posType = PositionGetInteger(POSITION_TYPE);
+ double openPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+ double currPrice = PositionGetDouble(POSITION_PRICE_CURRENT);
+ double sl = PositionGetDouble(POSITION_SL);
+ double tp = PositionGetDouble(POSITION_TP);
+ double volume = PositionGetDouble(POSITION_VOLUME);
 
-      double profitPts = (posType == POSITION_TYPE_BUY)
-                         ? (currPrice - openPrice) / point
-                         : (openPrice - currPrice) / point;
+ double profitPts = (posType == POSITION_TYPE_BUY)
+ ? (currPrice - openPrice) / point
+ : (openPrice - currPrice) / point;
 
-      // Move Stop Loss to Breakeven via CTrade::PositionModify
-      if(profitPts >= InpBreakEvenPoints)
-      {
-         bool needsModify = (posType == POSITION_TYPE_BUY  && (sl < openPrice || sl == 0.0)) ||
-                            (posType == POSITION_TYPE_SELL && (sl > openPrice || sl == 0.0));
-         if(needsModify)
-         {
-            trade.PositionModify(ticket, openPrice, tp);
-         }
+ // Move Stop Loss to Breakeven via CTrade::PositionModify
+ if(profitPts >= InpBreakEvenPoints)
+ {
+ bool needsModify = (posType == POSITION_TYPE_BUY && (sl < openPrice || sl == 0.0)) ||
+ (posType == POSITION_TYPE_SELL && (sl > openPrice || sl == 0.0));
+ if(needsModify)
+ {
+ trade.PositionModify(ticket, openPrice, tp);
+ }
 
-         // Take partial profit once via CTrade::PositionClosePartial
-         if(volume >= minVol * 2.0)
-         {
-            double closeVol = MathFloor((volume * (InpPartialClosePct / 100.0)) / volStep) * volStep;
-            if(closeVol >= minVol && closeVol < volume)
-            {
-               trade.PositionClosePartial(ticket, closeVol);
-            }
-         }
-      }
-   }
+ // Take partial profit once via CTrade::PositionClosePartial
+ if(volume >= minVol * 2.0)
+ {
+ double closeVol = MathFloor((volume * (InpPartialClosePct / 100.0)) / volStep) * volStep;
+ if(closeVol >= minVol && closeVol < volume)
+ {
+ trade.PositionClosePartial(ticket, closeVol);
+ }
+ }
+ }
+ }
 }
 
 //+------------------------------------------------------------------+
-//| MQL5 WebRequest Status Ping Helper (Skips Strategy Tester)       |
+//| MQL5 WebRequest Status Ping Helper (Skips Strategy Tester) |
 //+------------------------------------------------------------------+
 void SendWorkspaceStatusPing(string endpointUrl, string strategyId, string secret, double ddPct)
 {
-   if(MQLInfoInteger(MQL_TESTER)) return;
+ if(MQLInfoInteger(MQL_TESTER)) return;
 
-   string json = StringFormat(
-      "{\"strategyId\":\"%s\",\"secret\":\"%s\",\"symbol\":\"%s\",\"equity\":%.2f,\"peakBalance\":%.2f,\"drawdownPct\":%.2f,\"openPositions\":%d,\"lastError\":%d}",
-      strategyId,
-      secret,
-      _Symbol,
-      AccountInfoDouble(ACCOUNT_EQUITY),
-      g_peakBalance,
-      ddPct,
-      PositionsTotal(),
-      GetLastError()
-   );
+ string json = StringFormat(
+ "{\"strategyId\":\"%s\",\"secret\":\"%s\",\"symbol\":\"%s\",\"equity\":%.2f,\"peakBalance\":%.2f,\"drawdownPct\":%.2f,\"openPositions\":%d,\"lastError\":%d}",
+ strategyId,
+ secret,
+ _Symbol,
+ AccountInfoDouble(ACCOUNT_EQUITY),
+ g_peakBalance,
+ ddPct,
+ PositionsTotal(),
+ GetLastError()
+ );
 
-   char postData[];
-   char result[];
-   string resultHeaders;
+ char postData[];
+ char result[];
+ string resultHeaders;
 
-   int len = StringToCharArray(json, postData, 0, WHOLE_ARRAY, CP_UTF8);
-   if(len > 0 && postData[len - 1] == 0)
-   {
-      ArrayResize(postData, len - 1); // Strip trailing null byte so JSON parsers accept payload
-   }
+ int len = StringToCharArray(json, postData, 0, WHOLE_ARRAY, CP_UTF8);
+ if(len > 0 && postData[len - 1] == 0)
+ {
+ ArrayResize(postData, len - 1); // Strip trailing null byte so JSON parsers accept payload
+ }
 
-   string headers = "Content-Type: application/json\r\n";
-   ResetLastError();
-   int res = WebRequest("POST", endpointUrl, headers, 5000, postData, result, resultHeaders);
+ string headers = "Content-Type: application/json\r\n";
+ ResetLastError();
+ int res = WebRequest("POST", endpointUrl, headers, 5000, postData, result, resultHeaders);
 
-   if(res == -1)
-   {
-      int err = GetLastError();
-      if(err == 4014 || err == 4060)
-      {
-         Print("[TradeaiWorkSpace] Whitelist URL in MT5: Tools -> Options -> Expert Advisors -> ", endpointUrl);
-      }
-   }
+ if(res == -1)
+ {
+ int err = GetLastError();
+ if(err == 4014 || err == 4060)
+ {
+ Print("[TradeaiWorkSpace] Whitelist URL in MT5: Tools -> Options -> Expert Advisors -> ", endpointUrl);
+ }
+ }
 }
 `;
 }

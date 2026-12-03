@@ -1,108 +1,48 @@
 export default function TermsPage() {
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-slate-100">
-      <article className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-8 text-sm leading-relaxed text-slate-300">
+    <main className="min-h-screen px-6 py-16 text-slate-100">
+      <article className="mx-auto max-w-3xl space-y-6 rounded-2xl border border-slate-800 bg-slate-900/95 p-8 text-sm leading-relaxed text-slate-300 shadow-lg">
         <header className="border-b border-slate-800 pb-6">
-          <h1 className="text-2xl font-bold text-slate-100">
+          <h1 className="text-2xl font-bold text-white">
             Terms of Service — TradeaiWorkSpace
           </h1>
           <p className="mt-2 text-xs text-slate-400">
-            <strong>Effective Date:</strong> November 30, 2026
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            <strong>Operator:</strong> Thanaphon Rumpaikune, 315/262 Satupradit
-            road, Naradhiwas Rajanakarindra 24 Alley, Chong Nonsi, Yan Nawa,
-            Bangkok 10120 Thailand.
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            <strong>Contact:</strong> tradeaiworkspace@gmail.com
+            <strong>Effective Date:</strong> December 1, 2026
           </p>
         </header>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-100">
-            1. Nature of Service (Non-Custodial Technology Facilitator)
-          </h2>
+          <h2 className="text-base font-semibold text-white">1. Scope of Software Services</h2>
           <p>
-            TradeaiWorkSpace (tradeaiworkspace.com) is a cloud-based software
-            engineering and workflow platform that assists users in structuring
-            trading logic, visualizing rule flows, and compiling user-defined
-            parameters into MQL5 and Pine Script v6 source code.
-            TradeaiWorkSpace operates strictly as a technology facilitator and
-            software tool provider. We are not a registered investment advisor,
-            broker-dealer, commodity trading advisor, or financial institution.
+            TradeaiWorkSpace provides non-custodial strategy modeling, position-sizing calculators, informational drawdown alerts (1%–15%), and MQL5 / Pine Script v6 source-code export tools. TradeaiWorkSpace is not a broker-dealer, investment advisor, commodity trading advisor, or signal provider.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-100">
-            2. No Financial Advice &amp; No Trade Execution
-          </h2>
+          <h2 className="text-base font-semibold text-white">2. No Financial Advice or Performance Guarantees</h2>
           <p>
-            All outputs, plain-English summaries, visual node graphs, and
-            generated MQL5 or Pine Script v6 files are provided strictly for
-            informational and software development purposes. TradeaiWorkSpace
-            never holds user funds, never connects directly to brokerage custody
-            accounts to execute live orders, and never provides personalized
-            investment recommendations or trading signals. You are solely
-            responsible for testing, auditing, and deploying any compiled code
-            in your own third-party environment (such as MetaTrader 5 or
-            TradingView).
+            All code outputs, risk calculations, and regional instrument presets are provided strictly for software engineering and educational purposes. You are solely responsible for reviewing generated code, running demo/backtest validation, verifying broker contract specifications, and managing capital risk on your own accounts.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-100">
-            3. Alert-Only Risk Notification Feature
-          </h2>
+          <h2 className="text-base font-semibold text-white">3. Subscriptions, Workspace Credits &amp; Billing</h2>
           <p>
-            Any stop-loss or drawdown threshold settings configured inside
-            TradeaiWorkSpace (such as user-selected warning thresholds between
-            1% and 15%) operate solely as informational alert notifications (via
-            on-screen alert or email) based on user-supplied parameters.
-            TradeaiWorkSpace does not automatically close, modify, or manage
-            open positions on any brokerage account.
+            Paid plans and workspace credit top-ups are processed through Paddle.com as our authorized Merchant of Record once live billing is enabled. Workspace credits are consumed for AI strategy parsing and code-generation exports according to your active plan tier.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-100">
-            4. Subscriptions, Top-Ups, and Merchant of Record
-          </h2>
+          <h2 className="text-base font-semibold text-white">4. Regional Availability &amp; Compliance</h2>
           <p>
-            Paid subscriptions (Starter at $9/month, Pro at $29/month, and
-            Enterprise at $99/month) and one-time usage top-up packs are
-            processed by Paddle.com as our Merchant of Record. Subscriptions
-            automatically renew monthly unless canceled prior to the renewal
-            date through your account billing portal or via Paddle’s customer
-            support link in your receipt email. Upon cancellation, your paid
-            features remain active until the end of the current billing period,
-            after which your account reverts to the Free tier.
+            Users are responsible for ensuring their use of exported trading scripts and third-party brokerage platforms complies with local laws and regulations in their jurisdiction.
           </p>
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-100">
-            5. Acceptable Use &amp; Intellectual Property
-          </h2>
+          <h2 className="text-base font-semibold text-white">5. Limitation of Liability</h2>
           <p>
-            You retain ownership of the strategy rules and compiled source code
-            you create using the platform. You agree not to reverse-engineer the
-            platform, abuse API rate limits, or use the service for unlawful
-            financial activities.
-          </p>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold text-slate-100">
-            6. Limitation of Liability
-          </h2>
-          <p>
-            Trading financial instruments involves substantial risk of loss. To
-            the maximum extent permitted by applicable law, Thanaphon Rumpaikune
-            shall not be liable for any trading losses, execution slippage,
-            software bugs in third-party terminals, or indirect damages arising
-            from your use of compiled code.
+            To the maximum extent permitted by law, TradeaiWorkSpace and Thanaphon Rumpaikune shall not be liable for any trading losses, slippage, broker execution errors, liquidity shortfalls, or indirect damages arising from the use of exported scripts or risk-sizing tools.
           </p>
         </section>
       </article>

@@ -1,83 +1,67 @@
-import { create } from 'zustand';
-import { createClient } from '../lib/supabase/client';
+"use client";
 
-export type WorkspaceTheme = 'warm-daylight' | 'evening' | 'futuristic' | 'simple';
-export type SyncStatus = 'idle' | 'saving' | 'saved' | 'error';
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import { RegionalEdition } from "@/config/instruments";
 
-export interface StrategyDraft {
-  id: string;
-  name: string;
-  nodes: any[];
-  edges: any[];
-  riskAlertPct: number; // 1% to 15% warning threshold (no auto-close)
-}
+export type VerificationStatus = "UNVERIFIED" | "SELF_DECLARED" | "VERIFIED";
 
 interface WorkspaceState {
-  theme: WorkspaceTheme;
-  syncStatus: SyncStatus;
-  draft: StrategyDraft | null;
-
-  setTheme: (theme: WorkspaceTheme) => void;
-  hydrateDraft: (draft: StrategyDraft) => void;
-  updateGraph: (nodes: any[], edges: any[]) => void;
-  updateName: (name: string) => void;
-  updateRiskAlertPct: (pct: number) => void;
-  saveDraftNow: () => Promise<void>;
+  scopeFrozenV1: boolean;
+  browsingEdition: RegionalEdition;
+  verifiedCountryCode: string | null; // null = default restricted export
+  verificationStatus: VerificationStatus;
+  canActivatePayments: boolean; // Gated until Paddle written AUP approval
+  accountBalance: number;
+  riskPercent: number; // 0.25% - 5.0%
+  stopLossDistance: number;
+  drawdownAlertPercent: number; // 1% - 15% informational alert only
+  _hasHydrated: boolean;
+  setBrowsingEdition: (edition: RegionalEdition) => void;
+  setAccountBalance: (balance: number) => void;
+  setRiskPercent: (risk: number) => void;
+  setStopLossDistance: (sl: number) => void;
+  setDrawdownAlertPercent: (dd: number) => void;
+  setVerifiedResidency: (countryCode: string | null, status: VerificationStatus) => void;
+  setHasHydrated: (hydrated: boolean) => void;
 }
 
-export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
-  theme: 'futuristic',
-  syncStatus: 'saved',
-  draft: null,
-
-  setTheme: (theme) => {
-    set({ theme });
-    if (typeof document !== 'undefined') {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('tradeai_theme', theme);
+export const useWorkspaceStore = create<WorkspaceState>()(
+  persist(
+    (set) => ({
+      scopeFrozenV1: true,
+      browsingEdition: "GLOBAL",
+      verifiedCountryCode: null,
+      verificationStatus: "UNVERIFIED",
+      canActivatePayments: false,
+      accountBalance: 10000,
+      riskPercent: 1.0,
+      stopLossDistance: 50,
+      drawdownAlertPercent: 5,
+      _hasHydrated: false,
+      setBrowsingEdition: (browsingEdition) => set({ browsingEdition }),
+      setAccountBalance: (accountBalance) => set({ accountBalance: Math.max(0, accountBalance) }),
+      setRiskPercent: (riskPercent) => set({ riskPercent: Math.min(5, Math.max(0.1, riskPercent)) }),
+      setStopLossDistance: (stopLossDistance) => set({ stopLossDistance: Math.max(0.01, stopLossDistance) }),
+      setDrawdownAlertPercent: (drawdownAlertPercent) =>
+        set({ drawdownAlertPercent: Math.min(15, Math.max(1, drawdownAlertPercent)) }),
+      setVerifiedResidency: (verifiedCountryCode, verificationStatus) =>
+        set({ verifiedCountryCode, verificationStatus }),
+      setHasHydrated: (hydrated) => set({ _hasHydrated: hydrated }),
+    }),
+    {
+      name: "tradeaiworkspace-workspace-v1",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({
+        browsingEdition: state.browsingEdition,
+        accountBalance: state.accountBalance,
+        riskPercent: state.riskPercent,
+        stopLossDistance: state.stopLossDistance,
+        drawdownAlertPercent: state.drawdownAlertPercent,
+      }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
     }
-  },
-
-  hydrateDraft: (draft) => set({ draft, syncStatus: 'saved' }),
-
-  updateGraph: (nodes, edges) =>
-    set((state) => ({
-      draft: state.draft ? { ...state.draft, nodes, edges } : null,
-      syncStatus: 'idle',
-    })),
-
-  updateName: (name) =>
-    set((state) => ({
-      draft: state.draft ? { ...state.draft, name } : null,
-      syncStatus: 'idle',
-    })),
-
-  updateRiskAlertPct: (pct) => {
-    const clamped = Math.min(15, Math.max(1, pct));
-    set((state) => ({
-      draft: state.draft ? { ...state.draft, riskAlertPct: clamped } : null,
-      syncStatus: 'idle',
-    }));
-  },
-
-  saveDraftNow: async () => {
-    const { draft } = get();
-    if (!draft) return;
-
-    set({ syncStatus: 'saving' });
-    const supabase = createClient();
-
-    const { error } = await supabase
-      .from('strategy_drafts')
-      .update({
-        name: draft.name,
-        nodes: draft.nodes,
-        edges: draft.edges,
-        risk_alert_pct: draft.riskAlertPct,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', draft.id);
-
-    set({ syncStatus: error ? 'error' : 'saved' });
-  },
-}));
+  )
+);
