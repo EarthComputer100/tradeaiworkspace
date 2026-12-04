@@ -1,5 +1,8 @@
-"use client";
+﻿"use client";
 
+
+import { StrategyExportFlow } from "@/components/workspace/StrategyExportFlow";
+import ProtectedCodePreview from "@/components/workspace/ProtectedCodePreview";
 import React, { useState } from "react";
 import {
   ReactFlow,
@@ -256,7 +259,7 @@ export default function CanvasWorkspaceClient({
                 <div className="space-y-1 text-[11px] text-slate-300">
                   <p className="font-medium text-emerald-400">{strategy.name}</p>
                   <p>
-                    Symbol: <span className="font-mono">{strategy.symbol}</span> · Timeframe:{" "}
+                    Symbol: <span className="font-mono">{strategy.symbol}</span> ยท Timeframe:{" "}
                     <span className="font-mono">{strategy.timeframe}</span>
                   </p>
                   <p>
@@ -324,6 +327,17 @@ export default function CanvasWorkspaceClient({
                     : "Parse strategy rules with entry conditions to unlock MQL5 and Pine Script v6 compilation."}
                 </p>
               )}
+            </div>
+
+            <div className="pt-3 border-t border-slate-800">
+              <StrategyExportFlow
+                nodes={nodes}
+                edges={edges}
+                onGraphPatched={(patchedNodes: typeof nodes, patchedEdges: typeof edges) => {
+                  setNodes(patchedNodes);
+                  setEdges(patchedEdges);
+                }}
+              />
             </div>
           </aside>
         </div>

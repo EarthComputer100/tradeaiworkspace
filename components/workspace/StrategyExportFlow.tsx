@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
@@ -9,6 +9,8 @@ import {
  SubscriptionTierEnum,
 } from "@/lib/schemas/strategyPreset";
 import { generatePineScriptV6 } from "@/lib/compilers/pineScriptGenerator";
+import type { Node, Edge } from "@xyflow/react";
+import PreExportRiskModal from "@/components/workspace/PreExportRiskModal";
 
 type RiskTierCode = z.infer<typeof RiskTierCodeEnum>;
 type SubscriptionTier = z.infer<typeof SubscriptionTierEnum>;
@@ -18,26 +20,29 @@ type ExportFormat = "ex5_compiled" | "mq5_source" | "pine_script_v6";
 interface StrategyExportFlowProps {
  userTier?: SubscriptionTier;
  initialConsentAccepted?: boolean;
+ nodes?: Node[];
+ edges?: Edge[];
+ onGraphPatched?: (patchedNodes: Node[], patchedEdges: Edge[]) => void;
 }
 
 const TIER_BADGES: Record<RiskTierCode, { label: string; minPlan: string; badgeClass: string }> = {
  tier_1_capital_preservation: {
- label: "Tier 1 · Capital Preservation",
+ label: "Tier 1 ยท Capital Preservation",
  minPlan: "Pro ($29)",
  badgeClass: "border-emerald-600/30 bg-emerald-50 text-emerald-800",
  },
  tier_2_core_session: {
- label: "Tier 2 · Core Session",
+ label: "Tier 2 ยท Core Session",
  minPlan: "Free",
  badgeClass: "border-teal-600/30 bg-teal-50 text-teal-800",
  },
  tier_3_multi_asset_divergence: {
- label: "Tier 3 · Multi-Asset Divergence",
+ label: "Tier 3 ยท Multi-Asset Divergence",
  minPlan: "Advanced ($99)",
  badgeClass: "border-amber-600/30 bg-amber-50 text-amber-900",
  },
  tier_4_high_freq_volatility: {
- label: "Tier 4 · High-Frequency Volatility",
+ label: "Tier 4 ยท High-Frequency Volatility",
  minPlan: "Free",
  badgeClass: "border-stone-400/40 bg-stone-100 text-stone-800",
  },
@@ -78,12 +83,15 @@ function getRolloverWindow(preset: PresetItem): string {
  const end =
  (nested?.rolloverPauseEndUtc as string | undefined) ??
  getField<string>(preset, "rolloverPauseEndUtc", "22:15");
- return `${start}–${end} UTC`;
+ return `${start}โ€“${end} UTC`;
 }
 
 export function StrategyExportFlow({
  userTier = "free",
  initialConsentAccepted = false,
+ nodes = [],
+ edges = [],
+ onGraphPatched,
 }: StrategyExportFlowProps) {
  const [liveTier, setLiveTier] = useState<SubscriptionTier>(userTier);
  const [selectedTier, setSelectedTier] = useState<RiskTierCode>("tier_2_core_session");
@@ -98,6 +106,7 @@ export function StrategyExportFlow({
  // Legal Click-Wrap State
  const [hasConsent, setHasConsent] = useState(initialConsentAccepted);
  const [showConsentModal, setShowConsentModal] = useState(false);
+ const [showRiskAuditModal, setShowRiskAuditModal] = useState(false);
  const [cTerms, setCTerms] = useState(false);
  const [cNoAdvice, setCNoAdvice] = useState(false);
  const [cRisk, setCRisk] = useState(false);
@@ -193,6 +202,13 @@ export function StrategyExportFlow({
  drawdownAlertPct,
  drawdownAction: "alert_only",
  };
+ };
+ const proceedAfterRiskAudit = async (patchedNodes?: Node[], patchedEdges?: Edge[]) => {
+  setShowRiskAuditModal(false);
+  if (patchedNodes && patchedEdges) {
+   onGraphPatched?.(patchedNodes, patchedEdges);
+  }
+  await triggerDownload();
  };
 
  const triggerDownload = async () => {
@@ -319,7 +335,7 @@ export function StrategyExportFlow({
  >
  <div>
  <span className="inline-block rounded-full bg-emerald-100/80 px-3 py-0.5 text-xs font-semibold text-emerald-800">
- Step 3 · Mechanical Risk Tiers & Multi-Platform Export
+ Step 3 ยท Mechanical Risk Tiers & Multi-Platform Export
  </span>
  <h2 className="mt-2 text-xl font-bold tracking-tight text-stone-900">
  Select Risk Profile & Compile Your Strategy
@@ -336,7 +352,7 @@ export function StrategyExportFlow({
  }}
  className="rounded-full border px-3.5 py-1 text-xs font-medium text-stone-700"
  >
- Non-Custodial · Alert-Only (1%–15%)
+ Non-Custodial ยท Alert-Only (1%โ€“15%)
  </span>
  </div>
  </div>
@@ -370,7 +386,7 @@ export function StrategyExportFlow({
  </div>
  <p className="mt-2.5 text-sm font-semibold text-stone-900">{item.archetype}</p>
  <p className="mt-1 text-xs text-stone-600">
- Symbols: {item.symbols.join(", ")} · TF: {getTimeframeLabel(item)}
+ Symbols: {item.symbols.join(", ")} ยท TF: {getTimeframeLabel(item)}
  </p>
  </div>
  <div
@@ -407,7 +423,7 @@ export function StrategyExportFlow({
  <div>
  <div className="flex items-center justify-between">
  <label className="text-xs font-semibold text-stone-700">
- Drawdown Alert (1%–15%)
+ Drawdown Alert (1%โ€“15%)
  </label>
  <span className="text-xs font-bold text-emerald-800">
  {drawdownAlertPct.toFixed(1)}% (Alert Only)
@@ -492,10 +508,10 @@ export function StrategyExportFlow({
  {isExporting
  ? "Compiling..."
  : exportFormat === "pine_script_v6"
- ? "Generate & Download Pine Script v6 (.pine) →"
+ ? "Generate & Download Pine Script v6 (.pine) โ’"
  : exportFormat === "mq5_source"
- ? "Generate & Download Raw .MQ5 →"
- : "Generate & Download Compiled .EX5 →"}
+ ? "Generate & Download Raw .MQ5 โ’"
+ : "Generate & Download Compiled .EX5 โ’"}
  </button>
  </div>
 
@@ -510,7 +526,7 @@ export function StrategyExportFlow({
  >
  <div className="flex items-center justify-between">
  <span className="text-xs font-semibold text-emerald-900">
- TradingView Pine Script v6 Ready — Paste into Pine Editor
+ TradingView Pine Script v6 Ready โ€” Paste into Pine Editor
  </span>
  <button
  type="button"
@@ -555,7 +571,7 @@ export function StrategyExportFlow({
  rel="noopener noreferrer"
  className="mt-2.5 inline-block text-xs font-semibold text-emerald-800 hover:underline"
  >
- Open IC Markets MT5 →
+ Open IC Markets MT5 โ’
  </a>
  </div>
 
@@ -570,14 +586,14 @@ export function StrategyExportFlow({
  rel="noopener noreferrer"
  className="mt-2.5 inline-block text-xs font-semibold text-emerald-800 hover:underline"
  >
- Open Pepperstone MT5 →
+ Open Pepperstone MT5 โ’
  </a>
  </div>
 
  <div className="rounded-lg border border-stone-200 bg-white p-3.5 shadow-2xs">
  <p className="text-xs font-bold text-stone-900">3. 24/5 Cloud Uptime</p>
  <p className="mt-1 text-[11px] text-stone-600">
- Right-click your MT5 account → Register a Virtual Server for uninterrupted execution.
+ Right-click your MT5 account โ’ Register a Virtual Server for uninterrupted execution.
  </p>
  <span className="mt-2.5 inline-block text-xs font-semibold text-stone-700">
  Built-in MetaTrader VPS
@@ -678,6 +694,16 @@ export function StrategyExportFlow({
  </div>
  </div>
  )}
- </div>
+       <PreExportRiskModal
+        isOpen={showRiskAuditModal}
+        onClose={() => setShowRiskAuditModal(false)}
+        targetFormat={exportFormat}
+        userTier={liveTier}
+        nodes={nodes}
+        edges={edges}
+        onConfirmExport={(patchedNodes, patchedEdges) => proceedAfterRiskAudit(patchedNodes, patchedEdges)}
+      />
+    </div>
  );
 }
+
