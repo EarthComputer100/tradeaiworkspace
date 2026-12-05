@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { RegionalSelectorModal } from "@/components/workspace/RegionalSelectorModal";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+import { RegionalProofAndAnalyzerSection } from "@/components/landing/RegionalProofAndAnalyzerSection";
 
 export default function GlobalRegionPage() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -59,6 +60,7 @@ export default function GlobalRegionPage() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
       />
+          <RegionalProofAndAnalyzerSection edition="global" />
     </main>
   );
 }
