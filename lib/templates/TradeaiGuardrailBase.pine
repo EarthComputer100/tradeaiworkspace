@@ -1,0 +1,118 @@
+//@version=6
+strategy("Tradeai XAUUSD MTF Trend Filter + Guardrails", overlay=true, initial_capital=10000, default_qty_type=strategy.percent_of_equity, default_qty_value=1.0, calc_on_every_tick=true)
+
+//--- Guardrail & Routing Inputs (Non-Custodial: Never Force-Closes Positions)
+i_riskPct          = input.float(1.0,  "Risk Per Trade % (0.5 - 2.0)", minval=0.5, maxval=2.0, step=0.1)
+i_ddAlertPct       = input.float(5.0,  "Drawdown Alert % (1.0 - 15.0, Alert Only)", minval=1.0, maxval=15.0, step=0.5)
+i_cbAlertEnabled   = input.bool(true,  "Pause New Entries + Alert on DD Threshold")
+i_vpsRoutingMode   = input.string("demo_default", "Routing Mode", options=["demo_default", "live_consented"])
+
+//--- 1D / 4H / 1H Trend, Momentum & Normal-Distribution Inputs
+i_rsiLen           = input.int(7,      "RSI(7) Length (1D, 4H, 1H)", minval=2)
+i_adxLen           = input.int(7,      "ADX(7) Length (4H, 1H)", minval=2)
+i_adxH4Min         = input.float(35.0, "4H ADX(7) Minimum", minval=1.0)
+i_adxH1Min         = input.float(50.0, "1H ADX(7) Minimum", minval=1.0)
+i_normLookback     = input.int(50,     "Rolling Normal Distribution Lookback", minval=10)
+i_maxSigmaBand     = input.float(2.0,  "Normal Distribution Sigma Band (+/-)", minval=0.5, step=0.1)
+
+//--- ATR Stop Loss, Take Profit & Pre-TP Proximity Alert Inputs
+i_atrTf            = input.timeframe("60", "ATR & Pre-TP Timeframe (e.g. 60 = 1H)")
+i_atrLen           = input.int(14,     "ATR Length", minval=1)
+i_atrSlMult        = input.float(1.5,  "Stop Loss ATR Multiplier", minval=0.2, step=0.1)
+i_atrTpMult        = input.float(3.0,  "Take Profit ATR Multiplier", minval=0.2, step=0.1)
+i_preTpBufMult     = input.float(0.75, "Pre-TP Alert Buffer (ATR Mult)", minval=0.1, step=0.05)
+i_preTpResetMult   = input.float(1.50, "Pre-TP Hysteresis Reset (ATR Mult)", minval=0.2, step=0.1)
+
+//--- Helper Functions
+f_zscore(src, len) =>
+    mean = ta.sma(src, len)
+    sd   = ta.stdev(src, len)
+    sd > 0.0 ? (src - mean) / sd : 0.0
+
+f_adx(len) =>
+    [_plus, _minus, adxVal] = ta.dmi(len, len)
+    adxVal
+
+f_ao() =>
+    ta.sma(hl2, 5) - ta.sma(hl2, 34)
+
+//--- 1D Filter (Confirmed Previous Daily Bar)
+rsiD1 = request.security(syminfo.tickerid, "D", ta.rsi(close, i_rsiLen)[1], lookahead=barmerge.lookahead_off)
+zD1   = request.security(syminfo.tickerid, "D", f_zscore(close, i_normLookback)[1], lookahead=barmerge.lookahead_off)
+
+//--- 4H Filter (Confirmed Previous 4H Bar)
+rsiH4 = request.security(syminfo.tickerid, "240", ta.rsi(close, i_rsiLen)[1], lookahead=barmerge.lookahead_off)
+aoH4  = request.security(syminfo.tickerid, "240", f_ao()[1], lookahead=barmerge.lookahead_off)
+adxH4 = request.security(syminfo.tickerid, "240", f_adx(i_adxLen)[1], lookahead=barmerge.lookahead_off)
+zH4   = request.security(syminfo.tickerid, "240", f_zscore(close, i_normLookback)[1], lookahead=barmerge.lookahead_off)
+
+//--- 1H Filter (Confirmed Previous 1H Bar; Replaces 30M)
+rsiH1 = request.security(syminfo.tickerid, "60", ta.rsi(close, i_rsiLen)[1], lookahead=barmerge.lookahead_off)
+aoH1  = request.security(syminfo.tickerid, "60", f_ao()[1], lookahead=barmerge.lookahead_off)
+adxH1 = request.security(syminfo.tickerid, "60", f_adx(i_adxLen)[1], lookahead=barmerge.lookahead_off)
+zH1   = request.security(syminfo.tickerid, "60", f_zscore(close, i_normLookback)[1], lookahead=barmerge.lookahead_off)
+
+//--- ATR on Selected Timeframe
+atrVal = request.security(syminfo.tickerid, i_atrTf, ta.atr(i_atrLen)[1], lookahead=barmerge.lookahead_off)
+
+//--- Drawdown Alert Guardrail (Alert Only; Never Force-Closes Positions)
+var float peakEquity = strategy.equity
+peakEquity := math.max(peakEquity, strategy.equity)
+ddPct = peakEquity > 0.0 ? ((peakEquity - strategy.equity) / peakEquity) * 100.0 : 0.0
+ddTriggered = ddPct >= i_ddAlertPct
+canEnterNew = not (i_cbAlertEnabled and ddTriggered)
+
+if ddTriggered
+    alert("[TradeaiWorkSpace DD Alert] Drawdown " + str.tostring(ddPct, "#.##") + "% >= " + str.tostring(i_ddAlertPct, "#.##") + "% (Alert Only; Positions Untouched)", alert.freq_once_per_bar)
+
+//--- Pre-TP Proximity Alert with Hysteresis Reset
+var bool preTpAlertSent = false
+var float activeTp = na
+var int activeDir = 0
+
+if strategy.position_size == 0
+    preTpAlertSent := false
+    activeTp := na
+    activeDir := 0
+else if not na(activeTp) and not na(atrVal) and atrVal > 0.0
+    distToTp = activeDir > 0 ? (activeTp - close) : (close - activeTp)
+    if distToTp > i_preTpResetMult * atrVal
+        preTpAlertSent := false
+    else if not preTpAlertSent and distToTp > 0.0 and distToTp <= i_preTpBufMult * atrVal
+        preTpAlertSent := true
+        sideLabel = activeDir > 0 ? "Long" : "Short"
+        alert("[TradeaiWorkSpace Pre-TP Alert] " + syminfo.ticker + " " + sideLabel + " within " + str.tostring(distToTp, format.mintick) + " of TP (" + str.tostring(activeTp, format.mintick) + ")", alert.freq_once_per_bar)
+
+//--- Buy & Sell Conditions (1D -> 4H -> 1H)
+d1Buy  = (zD1 >= i_maxSigmaBand)  and (rsiD1 > 50.0)
+h4Buy  = (zH4 >= i_maxSigmaBand)  and (rsiH4 > 50.0) and (aoH4 > 0.0) and (adxH4 > i_adxH4Min)
+h1Buy  = (zH1 >= i_maxSigmaBand)  and (rsiH1 > 50.0) and (aoH1 > 0.0) and (adxH1 > i_adxH1Min)
+
+d1Sell = (zD1 <= -i_maxSigmaBand) and (rsiD1 < 50.0)
+h4Sell = (zH4 <= -i_maxSigmaBand) and (rsiH4 < 50.0) and (aoH4 < 0.0) and (adxH4 > i_adxH4Min)
+h1Sell = (zH1 <= -i_maxSigmaBand) and (rsiH1 < 50.0) and (aoH1 < 0.0) and (adxH1 > i_adxH1Min)
+
+newBarH1 = ta.change(time("60")) != 0
+slDist = atrVal * i_atrSlMult
+tpDist = atrVal * i_atrTpMult
+
+if newBarH1 and canEnterNew and strategy.position_size == 0 and not na(atrVal) and atrVal > 0.0
+    if d1Buy and h4Buy and h1Buy
+        longSl = close - slDist
+        longTp = close + tpDist
+        activeTp := longTp
+        activeDir := 1
+        preTpAlertSent := false
+        strategy.entry("MTF_BUY", strategy.long)
+        strategy.exit("EXIT_BUY", "MTF_BUY", stop=longSl, limit=longTp)
+    else if d1Sell and h4Sell and h1Sell
+        shortSl = close + slDist
+        shortTp = close - tpDist
+        activeTp := shortTp
+        activeDir := -1
+        preTpAlertSent := false
+        strategy.entry("MTF_SELL", strategy.short)
+        strategy.exit("EXIT_SELL", "MTF_SELL", stop=shortSl, limit=shortTp)
+
+plotshape(newBarH1 and d1Buy and h4Buy and h1Buy,   title="MTF Buy",  style=shape.triangleup,   location=location.belowbar, color=color.teal, size=size.small)
+plotshape(newBarH1 and d1Sell and h4Sell and h1Sell, title="MTF Sell", style=shape.triangledown, location=location.abovebar, color=color.red,  size=size.small)

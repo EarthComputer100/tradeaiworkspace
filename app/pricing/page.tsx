@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createBrowserClient } from "@supabase/ssr";
 import { PaddleCheckoutButton } from "@/components/PaddleCheckoutButton";
-
+import { PreFlightRiskTrigger } from "@/components/PreFlightRiskModal";
 const PLANS = [
  {
  name: "Free",

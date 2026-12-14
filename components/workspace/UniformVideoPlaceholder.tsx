@@ -1,107 +1,131 @@
-"use client";
+'use client';
 
-import React, { useState } from "react";
+import React, { useState } from 'react';
 
-const WALKTHROUGH_STEPS = [
- {
- step: 1,
- label: "STEP 1",
- title: "Describe Your Rule",
- description:
- "Write your entry trigger, market filter, and stop-loss rules in plain English or pick a starter template.",
- videoId: "sT4y1xdMhq8",
- },
- {
- step: 2,
- label: "STEP 2",
- title: "Slide Risk & Alert Bars",
- description:
- "Set your risk per trade and informational drawdown alert thresholds (1%–15%) with live position sizing.",
- videoId: "OmAZ45RM9Xs",
- },
- {
- step: 3,
- label: "STEP 3",
- title: "Export Clean Code",
- description:
- "Generate and export deterministic MQL5 or Pine Script v6 code ready for MetaTrader 5 or TradingView.",
- videoId: "sEqISZjuy6I",
- },
-] as const;
-
-export function UniformVideoPlaceholder() {
- const [activeIndex, setActiveIndex] = useState(0);
- const [collapsed, setCollapsed] = useState(false);
-
- const current = WALKTHROUGH_STEPS[activeIndex];
-
- return (
- <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-sm">
- <div className="flex flex-wrap items-center justify-between gap-3">
- <div>
- <h3 className="text-lg font-semibold text-slate-100">
- How to Make an Automation Robot in Easy Steps
- </h3>
- <p className="text-sm text-slate-400">
- Watch the 3-step walkthrough to build and export your trading robot
- </p>
- </div>
-
- <button
- type="button"
- onClick={() => setCollapsed((prev) => !prev)}
- className="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
- >
- {collapsed ? "Expand Slot" : "Collapse Slot"}
- </button>
- </div>
-
- {!collapsed && (
- <div className="mt-4 space-y-4">
- <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-800 bg-black">
- <iframe
- key={current.videoId}
- className="h-full w-full"
- src={`https://www.youtube.com/embed/${current.videoId}?rel=0`}
- title={`Video ${current.step} - ${current.title}`}
- allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
- allowFullScreen
- />
- </div>
-
- <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
- {WALKTHROUGH_STEPS.map((item, idx) => {
- const isActive = idx === activeIndex;
- return (
- <button
- key={item.videoId}
- type="button"
- onClick={() => setActiveIndex(idx)}
- className={`rounded-xl border px-3 py-2.5 text-left transition ${
- isActive
- ? "border-emerald-500/70 bg-emerald-500/10 text-emerald-200"
- : "border-slate-800 bg-slate-900/60 text-slate-300 hover:border-slate-700 hover:bg-slate-800/60"
- }`}
- >
- <div className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
- {item.label}
- </div>
- <div className="mt-0.5 text-sm font-medium">{item.title}</div>
- </button>
- );
- })}
- </div>
-
- <p className="text-sm text-slate-300">
- <span className="font-semibold text-slate-100">
- Step {current.step} ({current.title}):
- </span>{" "}
- {current.description}
- </p>
- </div>
- )}
- </section>
- );
+export interface WalkthroughStep {
+  step: string;
+  title: string;
+  summary: string;
 }
 
-export default UniformVideoPlaceholder;
+interface UniformVideoPlaceholderProps {
+  title?: string;
+  subtitle?: string;
+  videoEmbedUrl?: string;
+  steps?: WalkthroughStep[];
+  defaultOpen?: boolean;
+}
+
+const DEFAULT_STEPS: WalkthroughStep[] = [
+  {
+    step: '1',
+    title: 'Describe Your Rule',
+    summary:
+      'Write your entry trigger, market filter, and stop-loss rules in plain English or pick a starter template.',
+  },
+  {
+    step: '2',
+    title: 'Slide Risk & Alert Bars',
+    summary:
+      'Adjust Risk Per Trade to preview position size and dollar risk, and set your 1%–15% informational drawdown alert.',
+  },
+  {
+    step: '3',
+    title: 'Export Clean Code',
+    summary:
+      'Review your visual strategy flow and export deterministic MQL5 or Pine Script v6 code.',
+  },
+];
+
+export function UniformVideoPlaceholder({
+  title = 'How to Make an Automation Robot in Easy Steps',
+  subtitle = 'Uniform walkthrough slot — swap in your recorded demo URL once ready',
+  videoEmbedUrl,
+  steps = DEFAULT_STEPS,
+  defaultOpen = true,
+}: UniformVideoPlaceholderProps) {
+  const [isOpen, setIsOpen] = useState<boolean>(defaultOpen);
+  const [activeIdx, setActiveIdx] = useState<number>(0);
+
+  return (
+    <section
+      aria-label={title}
+      className="rounded-xl border border-slate-800 bg-slate-950/90 p-5 space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-base font-semibold text-white">{title}</h2>
+          <p className="text-xs text-slate-400">{subtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 transition"
+        >
+          {isOpen ? 'Collapse Slot' : 'Expand Slot'}
+        </button>
+      </div>
+
+      {isOpen && (
+        <>
+          <div className="aspect-video w-full overflow-hidden rounded-xl border border-dashed border-slate-700 bg-slate-900/90">
+            {videoEmbedUrl ? (
+              <iframe
+                src={videoEmbedUrl}
+                title={title}
+                className="h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center space-y-2">
+                <span className="rounded-full border border-slate-700 bg-slate-800/90 px-2.5 py-0.5 text-[10px] font-mono uppercase tracking-wider text-slate-300">
+                  Uniform Video Placeholder
+                </span>
+                <div className="flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-400 font-bold">
+                  ▶
+                </div>
+                <p className="text-sm font-semibold text-white">
+                  Step {steps[activeIdx].step}: {steps[activeIdx].title}
+                </p>
+                <p className="max-w-md text-xs text-slate-400">
+                  Standard 16:9 media frame reserved for your site-wide walkthrough video.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {steps.map((item, idx) => {
+              const selected = idx === activeIdx;
+              return (
+                <button
+                  key={item.step}
+                  type="button"
+                  onClick={() => setActiveIdx(idx)}
+                  className={`rounded-xl border p-3 text-left transition ${
+                    selected
+                      ? 'border-emerald-500 bg-emerald-950/30 text-white'
+                      : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <span className="block text-[11px] font-mono uppercase text-emerald-400">
+                    Step {item.step}
+                  </span>
+                  <span className="mt-0.5 block text-xs font-semibold">{item.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5 text-xs text-slate-300">
+            <strong className="text-emerald-400">
+              Step {steps[activeIdx].step} ({steps[activeIdx].title}):{' '}
+            </strong>
+            {steps[activeIdx].summary}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

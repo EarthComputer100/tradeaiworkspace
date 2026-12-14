@@ -164,11 +164,43 @@ function compilePineGroup(rules: IndicatorRule[], combinator: "AND" | "OR"): str
  return `(${parts.join(joiner)})`;
 }
 
-export function compilePineV6(strategy: ParsedStrategy): string {
+import type { AdvancedStrategyConfig } from "./compileMql5";
+
+export interface CompilePineV6Options {
+  riskAversionEnabled?: boolean;
+  calibratedAdx?: {
+    h4Threshold?: number;
+    h1Threshold?: number;
+  };
+  advancedConfig?: AdvancedStrategyConfig;
+}
+
+export function compilePineV6(strategy: ParsedStrategy, options?: CompilePineV6Options): string {
  const entryLong = compilePineGroup(strategy.entryLong, strategy.logicCombinator);
  const entryShort = compilePineGroup(strategy.entryShort, strategy.logicCombinator);
  const exitLong = compilePineGroup(strategy.exitLong, strategy.logicCombinator);
  const exitShort = compilePineGroup(strategy.exitShort, strategy.logicCombinator);
+ const riskAversionEnabled = options?.riskAversionEnabled !== false;
+ const h4AdxCut = (options?.calibratedAdx?.h4Threshold ?? 35).toFixed(1);
+ const h1AdxCut = (options?.calibratedAdx?.h1Threshold ?? 50).toFixed(1);
+ const advEnabled = Boolean(options?.advancedConfig?.enabled);
+ const pairsList = (options?.advancedConfig?.selectedPairs?.length
+   ? options.advancedConfig.selectedPairs
+   : [strategy.symbol]
+ ).map((p) => p.replace(/[^A-Za-z0-9._-]/g, ""));
+ const mtfEnabled = advEnabled && Boolean(options?.advancedConfig?.mtfFilterEnabled);
+ const htfTf = options?.advancedConfig?.higherTimeframe || "240";
+ const extraInd = options?.advancedConfig?.extraIndicator || "RSI";
+ const extraPeriod = Math.max(2, Math.min(200, Number(options?.advancedConfig?.extraIndicatorPeriod) || 14));
+ const customVars = (options?.advancedConfig?.strategyVars || [])
+   .map((v) => ({
+     name: v.name.replace(/[^A-Za-z0-9_]/g, ""),
+     value: v.value.replace(/[^A-Za-z0-9._-]/g, ""),
+   }))
+   .filter((v) => v.name.length > 0 && v.value.length > 0);
+ const pineVarComments = customVars.length
+   ? customVars.map((v) => `// VarNode: ${v.name} = ${v.value}`).join("\n")
+   : "// VarNode: none";
 
  return `//@version=6
 strategy("${strategy.name}", overlay=true, default_qty_type=strategy.fixed, default_qty_value=${strategy.risk.lotSize})
@@ -177,8 +209,18 @@ strategy("${strategy.name}", overlay=true, default_qty_type=strategy.fixed, defa
 tpPips = input.float(${strategy.risk.takeProfitPips}, "Take Profit (Pips)", minval=0)
 slPips = input.float(${strategy.risk.stopLossPips}, "Stop Loss (Pips)", minval=0)
 riskAlertPct = input.float(${strategy.risk.riskAlertPct}, "Drawdown Alert Threshold (%)", minval=1, maxval=15)
+riskAversionGuidance = input.bool(${riskAversionEnabled ? "true" : "false"}, "Enable TradeaiWorkSpace Risk Aversion Guidance")
+// Calibrated volatility cutoffs (H4: ${h4AdxCut}, H1: ${h1AdxCut})
 
 pipSize = syminfo.mintick * 10
+
+// Advanced Mode Metadata & Multi-Timeframe Filter (${advEnabled ? "ENABLED" : "OFF"} | Basket: ${pairsList.join(", ")})
+${pineVarComments}
+extraFilterMetric = ${extraInd === "ADX" ? `ta.atr(${extraPeriod})` : extraInd === "ATR" ? `ta.atr(${extraPeriod})` : `ta.rsi(close, ${extraPeriod})`}
+htfClose = ${mtfEnabled ? `request.security(syminfo.tickerid, "${htfTf}", close, barmerge.gaps_off, barmerge.lookahead_off)` : "close"}
+htfOpen  = ${mtfEnabled ? `request.security(syminfo.tickerid, "${htfTf}", open, barmerge.gaps_off, barmerge.lookahead_off)` : "open"}
+mtfBullOk = ${mtfEnabled ? "htfClose >= htfOpen" : "true"}
+mtfBearOk = ${mtfEnabled ? "htfClose <= htfOpen" : "true"}
 
 // Strategy Conditions
 entryLongCond = ${entryLong}
@@ -193,11 +235,11 @@ if exitLongCond
 if exitShortCond
  strategy.close("Short")
 
-if entryLongCond and strategy.position_size == 0
+if entryLongCond and mtfBullOk and extraFilterMetric > 0 and strategy.position_size == 0
  strategy.entry("Long", strategy.long)
  strategy.exit("Exit Long", "Long", profit=tpPips * 10, loss=slPips * 10)
 
-if entryShortCond and strategy.position_size == 0
+if entryShortCond and mtfBearOk and extraFilterMetric > 0 and strategy.position_size == 0
  strategy.entry("Short", strategy.short)
  strategy.exit("Exit Short", "Short", profit=tpPips * 10, loss=slPips * 10)
 

@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useMemo, useState, useRef } from 'react';
+import React, {useMemo, useState, useRef} from 'react';
 import Link from 'next/link';
 import { UniformVideoPlaceholder } from '@/components/workspace/UniformVideoPlaceholder';
 
-export type MarketSymbol = 'XAUUSD' | 'EURUSD' | 'NAS100' | 'EU50' | 'JP225' | 'BTCUSD' | 'MGC' | 'MES';
+export type MarketSymbol = 'XAUUSD' | 'EURUSD' | 'NAS100' | 'BTCUSD' | 'MGC' | 'MES' | 'GOOGL';
 
 interface SymbolSpec {
  label: string;
@@ -19,7 +19,7 @@ interface SymbolSpec {
 
 const SYMBOL_SPECS: Record<MarketSymbol, SymbolSpec> = {
  XAUUSD: {
- label: 'XAUUSD — Gold vs USD (~$10.00 / $0.10 move per 1.00 lot)',
+ label: 'XAUUSD - Gold vs USD (~$10.00 / $0.10 move per 1.00 lot)',
  unitLabel: 'lots',
  stepSize: 0.01,
  unitValuePerMove: 100.0,
@@ -29,7 +29,7 @@ const SYMBOL_SPECS: Record<MarketSymbol, SymbolSpec> = {
  presetCode: 'gold_ema_trend',
  },
  EURUSD: {
- label: 'EURUSD — Euro vs US Dollar ($10.00 / pip per 1.00 lot)',
+ label: 'EURUSD - Euro vs US Dollar ($10.00 / pip per 1.00 lot)',
  unitLabel: 'lots',
  stepSize: 0.01,
  unitValuePerMove: 100000.0,
@@ -39,7 +39,7 @@ const SYMBOL_SPECS: Record<MarketSymbol, SymbolSpec> = {
  presetCode: 'london_breakout',
  },
  NAS100: {
- label: 'NAS100 — US Tech 100 Index ($1.00 / pt per 1.00 lot)',
+ label: 'NAS100 - US Tech 100 Index ($1.00 / pt per 1.00 lot)',
  unitLabel: 'lots',
  stepSize: 0.01,
  unitValuePerMove: 1.0,
@@ -48,28 +48,8 @@ const SYMBOL_SPECS: Record<MarketSymbol, SymbolSpec> = {
  presetLabel: 'NY Momentum',
  presetCode: 'ny_momentum',
  },
-  EU50: {
-    label: 'EU50 — EURO STOXX 50 Index (.00 / pt per 1.00 lot)',
-    unitLabel: 'lots',
-    stepSize: 0.01,
-    unitValuePerMove: 1.0,
-    defaultPrice: 5000,
-    defaultStopDistance: 25,
-    presetLabel: 'Eurozone Trend',
-    presetCode: 'eurozone_trend',
-  },
-  JP225: {
-    label: 'JP225 — Nikkei 225 Index (.00 / pt per 1.00 lot)',
-    unitLabel: 'lots',
-    stepSize: 0.01,
-    unitValuePerMove: 1.0,
-    defaultPrice: 61250,
-    defaultStopDistance: 250,
-    presetLabel: 'Tokyo Session Trend',
-    presetCode: 'tokyo_session_trend',
-  },
  BTCUSD: {
- label: 'BTCUSD — Bitcoin vs USD ($1.00 / pt per 1.00 lot)',
+ label: 'BTCUSD - Bitcoin vs USD ($1.00 / pt per 1.00 lot)',
  unitLabel: 'lots',
  stepSize: 0.01,
  unitValuePerMove: 1.0,
@@ -79,7 +59,7 @@ const SYMBOL_SPECS: Record<MarketSymbol, SymbolSpec> = {
  presetCode: 'volatility_24_7',
  },
  MGC: {
- label: 'MGC — Micro Gold Futures ($1.00 / $0.10 move per contract)',
+ label: 'MGC - Micro Gold Futures ($1.00 / $0.10 move per contract)',
  unitLabel: 'contracts',
  stepSize: 1,
  unitValuePerMove: 10.0,
@@ -89,7 +69,7 @@ const SYMBOL_SPECS: Record<MarketSymbol, SymbolSpec> = {
  presetCode: 'mgc_trend',
  },
  MES: {
- label: 'MES — Micro E-mini S&P 500 ($1.25 / 0.25 pt per contract)',
+ label: 'MES - Micro E-mini S&P 500 ($1.25 / 0.25 pt per contract)',
  unitLabel: 'contracts',
  stepSize: 1,
  unitValuePerMove: 5.0,
@@ -98,17 +78,28 @@ const SYMBOL_SPECS: Record<MarketSymbol, SymbolSpec> = {
  presetLabel: 'Index Breakout',
  presetCode: 'mes_breakout',
  },
+GOOGL: {
+  label: 'GOOGL - Alphabet Class A Equity Reference ($1.00 / $1.00 move per unit)',
+  unitLabel: 'lots',
+  stepSize: 0.01,
+  unitValuePerMove: 1.0,
+  defaultPrice: 180.0,
+  defaultStopDistance: 3.0,
+  presetLabel: 'Equity Swing',
+  presetCode: 'equity_swing',
+},
 };
 
 const RISK_PRESETS = [0.25, 0.5, 1.0, 2.0];
 const DRAWDOWN_PRESETS = [2, 5, 10, 15];
-const QUICK_START_SYMBOLS: MarketSymbol[] = ['XAUUSD', 'EURUSD', 'NAS100', 'EU50', 'JP225', 'BTCUSD'];
+const QUICK_START_SYMBOLS: MarketSymbol[] = ['XAUUSD', 'EURUSD', 'NAS100', 'BTCUSD'];
 
 interface CalculatorPageProps {
  videoEmbedUrl?: string;
 }
 
 export default function CalculatorPage({ videoEmbedUrl }: CalculatorPageProps) {
+ const templateRowRef = useRef<HTMLDivElement | null>(null);
  const [symbol, setSymbol] = useState<MarketSymbol>('XAUUSD');
  const [accountBalance, setAccountBalance] = useState<number>(10000);
  const [riskPercent, setRiskPercent] = useState<number>(1.0);
@@ -176,7 +167,7 @@ export default function CalculatorPage({ videoEmbedUrl }: CalculatorPageProps) {
  <div className="mx-auto max-w-4xl space-y-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 shadow-2xl">
  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
  <span className="rounded-full border border-emerald-700/50 bg-emerald-950/60 px-3 py-1 font-medium text-emerald-300">
- Free Pre-Trade Sizing &amp; Risk Tool · Multi-Instrument
+ Free Pre-Trade Sizing &amp; Risk Tool | Multi-Instrument
  </span>
  <Link href="/" className="text-slate-400 hover:text-white transition">
  &larr; Back to Strategy Studio
@@ -327,7 +318,7 @@ export default function CalculatorPage({ videoEmbedUrl }: CalculatorPageProps) {
  <div className="rounded-xl border border-slate-800 bg-slate-950/90 p-4 space-y-3">
  <div className="flex items-center justify-between">
  <span className="text-xs font-semibold text-slate-200">
- Informational Drawdown Alert (1%–15%)
+ Informational Drawdown Alert (1%-)
  </span>
  <span className="font-mono text-sm font-bold text-amber-400">
  {thresholdPct.toFixed(1)}% Alert Only
@@ -469,7 +460,7 @@ export default function CalculatorPage({ videoEmbedUrl }: CalculatorPageProps) {
  <span>Quick-Start Symbol Templates</span>
  <span>1-Click Preset</span>
  </div>
- <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+ <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
  {QUICK_START_SYMBOLS.map((symKey) => {
  const item = SYMBOL_SPECS[symKey];
  const isSelected = symKey === symbol;
@@ -501,7 +492,7 @@ export default function CalculatorPage({ videoEmbedUrl }: CalculatorPageProps) {
 
  <p className="text-xs text-slate-400 leading-relaxed">
  Non-Custodial Software Notice: Calculations use standard contract/lot specifications for
- sizing estimation. Drawdown thresholds (1%–15%) operate solely as informational alert
+ sizing estimation. Drawdown thresholds (1%-) operate solely as informational alert
  notifications and do not execute or close orders on your broker account.
  </p>
  </div>

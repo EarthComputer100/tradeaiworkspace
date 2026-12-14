@@ -253,7 +253,26 @@ function compileRuleGroup(
  return `(${clauses.join(joiner)})`;
 }
 
-export function compileMql5(strategy: ParsedStrategy): string {
+export interface AdvancedStrategyConfig {
+  enabled?: boolean;
+  selectedPairs?: string[];
+  mtfFilterEnabled?: boolean;
+  higherTimeframe?: string;
+  extraIndicator?: "RSI" | "ADX" | "ATR";
+  extraIndicatorPeriod?: number;
+  strategyVars?: Array<{ id?: string; name: string; value: string }>;
+}
+
+export interface CompileMql5Options {
+  riskAversionEnabled?: boolean;
+  calibratedAdx?: {
+    h4Threshold?: number;
+    h1Threshold?: number;
+  };
+  advancedConfig?: AdvancedStrategyConfig;
+}
+
+export function compileMql5(strategy: ParsedStrategy, options?: CompileMql5Options): string {
  const decls: string[] = [];
  const inits: string[] = [];
 
@@ -289,6 +308,30 @@ export function compileMql5(strategy: ParsedStrategy): string {
  const uniqueDecls = Array.from(new Set(decls)).join("\n");
  const uniqueInits = Array.from(new Set(inits)).join("\n ");
  const tfConst = mapMql5Timeframe(strategy.timeframe);
+ const riskAversionEnabled = options?.riskAversionEnabled !== false;
+ const h4AdxCut = (options?.calibratedAdx?.h4Threshold ?? 35).toFixed(1);
+ const h1AdxCut = (options?.calibratedAdx?.h1Threshold ?? 50).toFixed(1);
+ const advEnabled = Boolean(options?.advancedConfig?.enabled);
+ const pairsList = (options?.advancedConfig?.selectedPairs?.length
+   ? options.advancedConfig.selectedPairs
+   : [strategy.symbol]
+ ).map((p) => p.replace(/[^A-Za-z0-9._-]/g, ""));
+ const mtfEnabled = advEnabled && Boolean(options?.advancedConfig?.mtfFilterEnabled);
+ const allowedTfs: Timeframe[] = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"];
+ const rawHtf = options?.advancedConfig?.higherTimeframe || "H4";
+ const htfLabel: Timeframe = allowedTfs.includes(rawHtf as Timeframe) ? (rawHtf as Timeframe) : "H4";
+ const htfConst = mapMql5Timeframe(htfLabel);
+ const extraInd = options?.advancedConfig?.extraIndicator || "RSI";
+ const extraPeriod = Math.max(2, Math.min(200, Number(options?.advancedConfig?.extraIndicatorPeriod) || 14));
+ const customVars = (options?.advancedConfig?.strategyVars || [])
+   .map((v) => ({
+     name: v.name.replace(/[^A-Za-z0-9_]/g, ""),
+     value: v.value.replace(/[^A-Za-z0-9._-]/g, ""),
+   }))
+   .filter((v) => v.name.length > 0 && v.value.length > 0);
+ const varBlock = customVars.length
+   ? customVars.map((v) => `// VarNode: ${v.name} = ${v.value}`).join("\n")
+   : "// VarNode: none";
 
  return `//+------------------------------------------------------------------+
 //| ${strategy.name}.mq5 |
@@ -310,6 +353,11 @@ input ulong InpMagicNumber = ${strategy.magicNumber};
 input double InpRiskAlertPct = ${strategy.risk.riskAlertPct};
 input bool InpNotifyPush = ${strategy.risk.notifyPush ? "true" : "false"};
 input bool InpNotifyEmail = ${strategy.risk.notifyEmail ? "true" : "false"};
+// Optional TradeaiWorkSpace Risk Aversion Guidance (ON/OFF) & adaptive volatility calibration
+input bool InpRiskAversionGuidance = ${riskAversionEnabled ? "true" : "false"};
+// Calibrated volatility cutoffs (H4: ${h4AdxCut}, H1: ${h1AdxCut})
+// Advanced Mode: ${advEnabled ? "ENABLED" : "OFF"} | Basket: ${pairsList.join(", ")} | MTF (${htfLabel}): ${mtfEnabled ? "ON" : "OFF"} | Filter: ${extraInd}(${extraPeriod})
+${varBlock}
 
 CTrade trade;
 datetime lastBarTime = 0;
@@ -431,7 +479,11 @@ void OnTick()
  if(CountOpenPositions() > 0) return;
 
  // Evaluate Entry Rules on closed bar
- if(${entryLongExpr})
+ bool mtfLongOk = !mtfEnabled || (iClose(_Symbol, ${htfConst}, 1) >= iOpen(_Symbol, ${htfConst}, 1));
+ bool mtfShortOk = !mtfEnabled || (iClose(_Symbol, ${htfConst}, 1) <= iOpen(_Symbol, ${htfConst}, 1));
+
+ // Evaluate Entry Rules on closed bar
+ if(${entryLongExpr} && mtfLongOk)
  {
  double sl = (InpStopLossPips > 0) ? NormalizeDouble(ask - InpStopLossPips * pipSize, _Digits) : 0.0;
  double tp = (InpTakeProfitPips > 0) ? NormalizeDouble(ask + InpTakeProfitPips * pipSize, _Digits) : 0.0;

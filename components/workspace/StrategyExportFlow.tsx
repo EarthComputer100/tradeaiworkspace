@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
@@ -27,22 +27,22 @@ interface StrategyExportFlowProps {
 
 const TIER_BADGES: Record<RiskTierCode, { label: string; minPlan: string; badgeClass: string }> = {
  tier_1_capital_preservation: {
- label: "Tier 1 ยท Capital Preservation",
+ label: "Tier 1 || Capital Preservation",
  minPlan: "Pro ($29)",
  badgeClass: "border-emerald-600/30 bg-emerald-50 text-emerald-800",
  },
  tier_2_core_session: {
- label: "Tier 2 ยท Core Session",
+ label: "Tier 2 || Core Session",
  minPlan: "Free",
  badgeClass: "border-teal-600/30 bg-teal-50 text-teal-800",
  },
  tier_3_multi_asset_divergence: {
- label: "Tier 3 ยท Multi-Asset Divergence",
+ label: "Tier 3 || Multi-Asset Divergence",
  minPlan: "Advanced ($99)",
  badgeClass: "border-amber-600/30 bg-amber-50 text-amber-900",
  },
  tier_4_high_freq_volatility: {
- label: "Tier 4 ยท High-Frequency Volatility",
+ label: "Tier 4 || High-Frequency Volatility",
  minPlan: "Free",
  badgeClass: "border-stone-400/40 bg-stone-100 text-stone-800",
  },
@@ -83,7 +83,7 @@ function getRolloverWindow(preset: PresetItem): string {
  const end =
  (nested?.rolloverPauseEndUtc as string | undefined) ??
  getField<string>(preset, "rolloverPauseEndUtc", "22:15");
- return `${start}โ€“${end} UTC`;
+ return `${start}- UTC`;
 }
 
 export function StrategyExportFlow({
@@ -335,7 +335,7 @@ export function StrategyExportFlow({
  >
  <div>
  <span className="inline-block rounded-full bg-emerald-100/80 px-3 py-0.5 text-xs font-semibold text-emerald-800">
- Step 3 ยท Mechanical Risk Tiers & Multi-Platform Export
+ Step 3 || Mechanical Risk Tiers & Multi-Platform Export
  </span>
  <h2 className="mt-2 text-xl font-bold tracking-tight text-stone-900">
  Select Risk Profile & Compile Your Strategy
@@ -352,7 +352,7 @@ export function StrategyExportFlow({
  }}
  className="rounded-full border px-3.5 py-1 text-xs font-medium text-stone-700"
  >
- Non-Custodial ยท Alert-Only (1%โ€“15%)
+ Non-Custodial || Alert-Only (1%-)
  </span>
  </div>
  </div>
@@ -386,7 +386,7 @@ export function StrategyExportFlow({
  </div>
  <p className="mt-2.5 text-sm font-semibold text-stone-900">{item.archetype}</p>
  <p className="mt-1 text-xs text-stone-600">
- Symbols: {item.symbols.join(", ")} ยท TF: {getTimeframeLabel(item)}
+ Symbols: {item.symbols.join(", ")} || TF: {getTimeframeLabel(item)}
  </p>
  </div>
  <div
@@ -423,7 +423,7 @@ export function StrategyExportFlow({
  <div>
  <div className="flex items-center justify-between">
  <label className="text-xs font-semibold text-stone-700">
- Drawdown Alert (1%โ€“15%)
+ Drawdown Alert (1% - 15%)
  </label>
  <span className="text-xs font-bold text-emerald-800">
  {drawdownAlertPct.toFixed(1)}% (Alert Only)
@@ -436,7 +436,7 @@ export function StrategyExportFlow({
  step={0.5}
  value={drawdownAlertPct}
  onChange={(e) => setDrawdownAlertPct(parseFloat(e.target.value))}
- className="mt-3 w-full accent-emerald-700"
+ className="mt-3 h-3 w-full cursor-pointer accent-emerald-700 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5"
  />
  <p className="mt-1 text-[11px] text-stone-500">
  Sends MT5 / TradingView alert; never force-closes positions.
@@ -526,7 +526,7 @@ export function StrategyExportFlow({
  >
  <div className="flex items-center justify-between">
  <span className="text-xs font-semibold text-emerald-900">
- TradingView Pine Script v6 Ready โ€” Paste into Pine Editor
+ TradingView Pine Script v6 Ready - Paste into Pine Editor
  </span>
  <button
  type="button"
