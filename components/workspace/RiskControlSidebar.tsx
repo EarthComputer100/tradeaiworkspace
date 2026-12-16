@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { INSTRUMENT_REGISTRY, RegionalEdition } from '@/config/instruments';
-import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+
 import { calculateUniversalPositionSize } from '@/lib/sizing/universalCalculator';
 
 export interface RiskConfigPayload {
@@ -63,13 +63,12 @@ export function RiskControlSidebar({
  const [testStatus, setTestStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
  // Keep selected symbol valid when switching between /us and /global
- useEffect(() => {
  const isCurrentValid = availableInstruments.some((i) => i.symbol === symbol);
  if (!isCurrentValid && availableInstruments.length > 0) {
  setSymbol(browsingEdition === 'US' ? 'MGC' : 'XAUUSD');
  setStopLossDistance(browsingEdition === 'US' ? 4.0 : 5.0);
  }
- }, [browsingEdition, availableInstruments, symbol]);
+
 
  const sizing = useMemo(() => {
  return calculateUniversalPositionSize({
@@ -134,16 +133,16 @@ export function RiskControlSidebar({
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
  body: JSON.stringify({
- isTest: true,
+ workspaceId: "personal", strategyName: "Alert test", thresholdPct: drawdownAlertPercent,
  symbol,
  currentDrawdownPct: drawdownAlertPercent,
  equityDropUsd: sizing.drawdownAlertDollarDrop,
  telegramChatId: telegramEnabled ? telegramChatId : undefined,
- emailAddress: emailEnabled ? emailAddress : undefined,
+ email: emailEnabled ? emailAddress : undefined,
  cooldownMinutes,
  }),
  });
- setTestStatus(res.ok ? 'sent' : 'error');
+ setTestStatus(res.ok && (await res.json()).dispatched ? 'sent' : 'error');
  } catch {
  setTestStatus('error');
  } finally {

@@ -97,7 +97,7 @@ function normalizeIndicator(raw: unknown): IndicatorType {
  return "EMA";
 }
 
-function defaultComparison(indicator: IndicatorType, params: Record<string, any>): {
+function defaultComparison(indicator: IndicatorType, params: Record<string, unknown>): {
  operator: ComparisonOperator;
  compareTo: ComparisonTarget;
 } {
@@ -208,7 +208,7 @@ export function compileStrategyGraph(
  const nodeList = (Array.isArray(nodes) ? nodes : []) as Array<{
  id: string;
  type?: string;
- data?: Record<string, any>;
+ data?: Record<string, unknown> & { trailingStop?: {trailStepPips?:number}, breakEven?: {enabled?:boolean} };
  }>;
  const edgeList = Array.isArray(edges) ? edges : [];
  const errors: string[] = [];
@@ -240,14 +240,14 @@ export function compileStrategyGraph(
  const entryLong: IndicatorRule[] = indicatorNodes.map((node, idx) => {
  const d = node.data || {};
  const indicator = normalizeIndicator(d.indicatorCode || d.indicator);
- const p = (d.params || {}) as Record<string, any>;
+ const p = (d.params || {}) as Record<string, unknown>;
  const rawNodeTf = String(d.timeframeOverride || "").toUpperCase() as Timeframe;
  const nodeTimeframe = VALID_TIMEFRAMES.has(rawNodeTf) ? rawNodeTf : undefined;
  const defaults = defaultComparison(indicator, p);
 
  return {
  id: node.id || `rule_${idx + 1}`,
- label: d.label || `${indicator} Rule`,
+ label: String(d.label || "") || `${indicator} Rule`,
  indicator,
  params: {
  period: Number(p.period ?? d.period ?? 14),
@@ -335,6 +335,7 @@ export function compileStrategyGraph(
 
  const code = wrapWithAttribution(rawCode, target, tier, safeName);
 
+ if (!indicatorNodes.length) errors.push("Add an indicator before exporting.");
  const logicPassed = errors.length === 0;
  const indicatorNames = entryLong.map((r) => r.indicator).join(", ") || "Price Action";
 
@@ -410,9 +411,9 @@ export function compileStrategyGraph(
  plainEnglishSummary: `${safeName} monitors ${symbol} (${timeframe}) using [${indicatorNames}] across ${nodeList.length} block(s) with non-custodial ${riskAlertPct}% alert-only drawdown protection.`,
  validation: {
  logicPassed,
- riskPolicyPassed: true,
- backtestCompleted: logicPassed,
- codeCompiled: logicPassed && code.length > 0,
+ riskPolicyPassed: hasStopLoss && !autoCloseOptIn && Number.isFinite(rawDd) && rawDd >= 1 && rawDd <= 15,
+ backtestCompleted: false,
+ codeCompiled: false,
  },
  errors,
  advisories,

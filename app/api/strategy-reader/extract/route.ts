@@ -1,5 +1,21 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/utils/supabase/server';
+import { walletFor } from '@/lib/billing/wallet';
+import {z} from 'zod';
+
+const Graph = z.object({
+ robotName:z.string().max(120).optional(),
+ nodes:z.array(z.object({
+   id:z.string().min(1),type:z.enum(['marketNode','indicatorNode','conditionNode','patternNode','sessionFilterNode','tradeExecutionNode','positionManagementNode','riskPortfolioNode','alertNode']),
+   position:z.object({x:z.number(),y:z.number()}),data:z.record(z.string(),z.unknown())
+ })).min(1).max(80),
+ edges:z.array(z.object({id:z.string(),source:z.string(),target:z.string()})).max(200)
+}).refine(({nodes,edges})=>{
+ const ids=new Set(nodes.map(n=>n.id));
+ return ids.size===nodes.length && edges.every(e=>ids.has(e.source)&&ids.has(e.target)) &&
+ nodes.some(n=>n.type==='indicatorNode') && nodes.some(n=>n.type==='riskPortfolioNode') &&
+ nodes.filter(n=>n.type==='riskPortfolioNode').every(({data:d})=>d.userOptInAutoClose===false && d.drawdownAction==='alert_only' &&
+ typeof d.drawdownAlertPct==='number' && d.drawdownAlertPct>=1 && d.drawdownAlertPct<=15);
+});
 
 const SYSTEM_PROMPT = `You are the TradeaiWorkSpace Strategy Graph Compiler.
 Return ONLY valid JSON with "nodes" and "edges" matching Builder 2.0:
@@ -44,10 +60,10 @@ function compileLocalFallbackGraph(text: string) {
  });
 
  if (parsedIndicators.length === 0) {
- parsedIndicators.push({ indicator: 'EMA', period: 9 }, { indicator: 'EMA', period: 21 });
+ return null;
  }
 
- const nodes: any[] = [
+ const nodes: import('@xyflow/react').Node[] = [
  {
  id: 'node-market-1',
  type: 'marketNode',
@@ -56,7 +72,7 @@ function compileLocalFallbackGraph(text: string) {
  },
  ];
 
- const edges: any[] = [];
+ const edges: import('@xyflow/react').Edge[] = [];
 
  parsedIndicators.forEach((ind, idx) => {
  const id = `node-ind-${idx + 1}`;
@@ -121,27 +137,27 @@ function compileLocalFallbackGraph(text: string) {
 
 export async function POST(req: Request) {
  try {
- const supabase = await createClient();
- const { data: { user } } = await supabase.auth.getUser();
- if (!user) {
- return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
- }
-
- const body = await req.json();
- const firstStringVal = Object.values(body || {}).find((v) => typeof v === "string" && v.trim().length > 0);
- const strategyText = String(body?.rawText || body?.description || body?.strategyText || body?.strategy || body?.prompt || body?.text || body?.content || firstStringVal || "").trim();
- if (!strategyText) {
- return NextResponse.json({ error: 'Strategy description is required.' }, { status: 400 });
- }
-
+ const body=await req.json().catch(()=>null);
+ const text=z.string().trim().min(5).max(12000).safeParse(body?.content);
+ if(!text.success || /^https?:/i.test(text.data)) return NextResponse.json({error:'Paste your strategy text, including indicator periods. Links cannot be imported.'},{status:400});
+ const strategyText=text.data;
+ const spend=await walletFor(body.sourceType==='youtube'?'youtube_extract':body.sourceType==='pdf'?'pdf_extract':'ai_strategy_gen');
+ if (spend instanceof Response) return spend;
+ const deliver=async (value:unknown,mode:string)=>{
+ const graph=Graph.safeParse(value);
+ if(!graph.success) return NextResponse.json({error:'No usable strategy found. Include an indicator and period such as EMA 20. No credits charged.'},{status:422});
+ const result=await spend();
+ if(result instanceof Response) return result;
+ return NextResponse.json({...graph.data,mode,remainingCredits:result.remainingCredits});
+ };
  const apiKey = process.env.OPENAI_API_KEY?.trim();
  if (!apiKey) {
  const graph = compileLocalFallbackGraph(strategyText);
- return NextResponse.json({ ...graph, mode: 'local_compiler' });
+ return await deliver(graph,'local_compiler');
  }
 
  const openaiRes = await fetch('https://api.openai.com/v1/chat/completions', {
- method: 'POST',
+ method: 'POST', signal:AbortSignal.timeout(20000),
  headers: {
  'Content-Type': 'application/json',
  Authorization: `Bearer ${apiKey}`,
@@ -158,15 +174,14 @@ export async function POST(req: Request) {
  });
 
  if (!openaiRes.ok) {
- const graph = compileLocalFallbackGraph(strategyText);
- return NextResponse.json({ ...graph, mode: 'local_compiler_fallback' });
+ return NextResponse.json({error:'Strategy Reader unavailable. No credits charged.'},{status:503});
  }
 
  const completion = await openaiRes.json();
  const parsed = JSON.parse(completion.choices?.[0]?.message?.content || '{}');
- return NextResponse.json(parsed);
- } catch (err: any) {
- return NextResponse.json({ error: err?.message || 'Extraction failed' }, { status: 500 });
+ return await deliver(parsed,'ai');
+ } catch {
+ return NextResponse.json({ error: 'Extraction failed' }, { status: 500 });
  }
 }
 

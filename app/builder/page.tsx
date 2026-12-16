@@ -12,13 +12,13 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { useBuilderStore, selectRiskNode } from '@/store/useBuilderStore';
+import { useBuilderStore } from '@/store/useBuilderStore';
 import { BuilderTopBar } from '@/components/canvas/BuilderTopBar';
 import { StartHereOverlay } from '@/components/canvas/StartHereOverlay';
 import { StrategyIntelligenceCard } from '@/components/canvas/StrategyIntelligenceCard';
 import { StrategyPassportCard } from '@/components/canvas/StrategyPassportCard';
 import { UpgradeGateModal } from '@/components/billing/UpgradeGateModal';
-import { SUBSCRIPTION_TIERS, hasTierAccess, type SubscriptionTierId } from '@/lib/billing/tier-gating';
+import { SUBSCRIPTION_TIERS, type SubscriptionTierId } from '@/lib/billing/tier-gating';
 import { BlockLibrarySidebar } from '@/components/canvas/BlockLibrarySidebar';
 
 import { MarketNode } from '@/components/canvas/nodes/MarketNode';
@@ -36,7 +36,60 @@ import { AiStrategyReaderModal } from '@/components/canvas/AiStrategyReaderModal
 import { CloudLibraryDrawer } from '@/components/canvas/CloudLibraryDrawer';
 import { BacktestResultsDrawer } from '@/components/canvas/BacktestResultsDrawer';
 
-export default function BuilderWorkspacePage() {
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+
+export default function BuilderPage() {
+ return <Suspense fallback={<p>Loading builder…</p>}><BuilderRoute /></Suspense>;
+}
+
+function BuilderRoute() {
+ const id = useSearchParams().get("strategy");
+ return id ? <SavedBuilder key={id} id={id}/> : <BuilderWorkspacePage/>;
+}
+
+function SavedBuilder({ id }: { id: string }) {
+ const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+ useEffect(() => {
+   let cancelled = false;
+   async function load() {
+     const db = createClient();
+     const { data: { user } } = await db.auth.getUser();
+     if (!user) throw new Error("Sign in required");
+     const { data, error } = await db.from("strategies")
+       .select("id,robot_name,experience_level,graph_json,validation_state")
+       .eq("user_id",user.id).eq("id",id).maybeSingle();
+     if (cancelled) return;
+     if (error || !data || !Array.isArray(data.graph_json?.nodes) || !Array.isArray(data.graph_json?.edges)) {
+       throw new Error("Cannot load strategy");
+     }
+     const v = data.validation_state;
+     const initial = useBuilderStore.getInitialState();
+     useBuilderStore.setState({
+       strategyId: data.id, robotName: data.robot_name, experienceLevel: data.experience_level,
+       nodes: data.graph_json.nodes, edges: data.graph_json.edges, selectedNodeId: null,
+       passport: initial.passport, passportRevision: initial.passportRevision, generatedCode: "",
+       validation: {
+         logicPassed: !!v?.logic_passed, riskPolicyPassed: !!v?.risk_policy_passed,
+         backtestCompleted: !!v?.backtest_completed, codeCompiled: !!v?.code_compiled,
+       },
+     });
+     useBuilderStore.getState().runLiveVerification();
+     setStatus("ready");
+   }
+   load().catch(() => { if (!cancelled) setStatus("error"); });
+   return () => { cancelled = true; };
+ }, [id]);
+ if (status === "ready") return <BuilderWorkspacePage saved/>;
+ return <main className="min-h-screen bg-slate-950 p-10 text-slate-100">
+   <Link href="/workspace" className="text-teal-300">← Dashboard</Link>
+   <p role="status" className="mt-6">{status === "loading" ? "Loading strategy…" : "Unable to open this strategy. Check your account or return to your library."}</p>
+ </main>;
+}
+
+function BuilderWorkspacePage({saved = false}: {saved?: boolean}) {
  const {
  robotName,
  setRobotName,
@@ -47,18 +100,13 @@ export default function BuilderWorkspacePage() {
  toggleSnapToGrid,
  creditsBalance,
  subscriptionTier,
- setSubscriptionTier,
- exportsUsedThisMonth,
- incrementExportsUsed,
+
+
  nodes,
  edges,
- onNodesChange,
- onEdgesChange,
  onConnect,
  setSelectedNodeId,
- updateNodeData,
  loadTemplate,
- plainEnglishSummary,
  intelligence,
  passport,
  attachVerifiedMt5Report,
@@ -72,6 +120,23 @@ export default function BuilderWorkspacePage() {
  runLiveVerification,
  } = useBuilderStore();
 
+ useEffect(() => {
+   const db = createClient();
+   let stale = false;
+   async function syncWallet() {
+     const {data, error} = await db.rpc("billing_summary");
+     if (stale) return;
+     const tier = !error && data ? data.tier : "free";
+     useBuilderStore.setState({
+       subscriptionTier: tier === "starter_9" ? "assisted_9" :
+         tier === "pro_29" || tier === "advanced_99" ? tier : "free",
+       creditsBalance: !error && data ? data.monthly + data.topup : 0,
+     });
+   }
+   void syncWallet();
+   return () => { stale = true; };
+ }, []);
+
  const [flowNodes, setFlowNodes, onFlowNodesChange] = useNodesState(nodes);
  const [flowEdges, setFlowEdges, onFlowEdgesChange] = useEdgesState(edges);
 
@@ -83,33 +148,35 @@ export default function BuilderWorkspacePage() {
  setFlowEdges(edges);
  }, [edges, setFlowEdges]);
 
- const handleNodesDelete = (deleted: any[]) => {
+ const handleNodesDelete = (deleted: {id:string}[]) => {
  const ids = new Set(deleted.map((n) => n.id));
- useBuilderStore.setState((s: any) => ({
- nodes: s.nodes.filter((n: any) => !ids.has(n.id)),
- selectedNodeId: ids.has(s.selectedNodeId) ? null : s.selectedNodeId,
+ useBuilderStore.setState((s) => ({
+ nodes: s.nodes.filter((n) => !ids.has(n.id)),
+ selectedNodeId: s.selectedNodeId && ids.has(s.selectedNodeId) ? null : s.selectedNodeId,
  }));
  runLiveVerification();
  };
 
- const handleEdgesDelete = (deleted: any[]) => {
+ const handleEdgesDelete = (deleted: {id:string}[]) => {
  const ids = new Set(deleted.map((e) => e.id));
- useBuilderStore.setState((s: any) => ({
- edges: s.edges.filter((e: any) => !ids.has(e.id)),
+ useBuilderStore.setState((s) => ({
+ edges: s.edges.filter((e) => !ids.has(e.id)),
  }));
  runLiveVerification();
  };
- const handleNodesDragStop = (_: any, draggedNode: any) => {
- useBuilderStore.setState((s: any) => ({
- nodes: s.nodes.map((n: any) =>
+ const handleNodesDragStop = (_: unknown, draggedNode: {id:string,position:{x:number,y:number}}) => {
+ useBuilderStore.setState((s) => ({
+ nodes: s.nodes.map((n) =>
  n.id === draggedNode.id ? { ...n, position: draggedNode.position } : n
  ),
  }));
  };
- const riskNode = useMemo(() => nodes.find((n) => n.type === 'riskPortfolioNode'), [nodes]);
+
  const [isReaderOpen, setIsReaderOpen] = useState(false);
  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
- const [isStartHereOpen, setIsStartHereOpen] = useState(true);
+ const [isStartHereOpen, setIsStartHereOpen] = useState(!saved);
+ const [panel, setPanel] = useState<"Blocks"|"Canvas"|"Review">("Canvas");
+ const showCanvas = () => { setPanel("Canvas"); setIsStartHereOpen(false); };
  const [upgradeGate, setUpgradeGate] = useState<{ open: boolean; recommended: SubscriptionTierId; reason?: string }>({ open: false, recommended: 'pro_29' });
 
  const nodeTypes: NodeTypes = useMemo(
@@ -130,7 +197,7 @@ export default function BuilderWorkspacePage() {
  const handleAddBlock = (nodeType: string, data: Record<string, unknown>) => {
  const id = `node_${Date.now()}`;
  const offset = nodes.length * 32;
- useBuilderStore.setState((s: any) => ({
+ useBuilderStore.setState((s) => ({
  nodes: [
  ...s.nodes,
  {
@@ -146,28 +213,40 @@ export default function BuilderWorkspacePage() {
 
  const handleApplyWizardGraph = (payload: {
  name: string;
- nodes: any[];
- edges: any[];
+ nodes: typeof nodes;
+ edges: typeof edges;
  experienceLevel: 'beginner' | 'intermediate' | 'advanced';
  }) => {
  setRobotName(payload.name);
  setExperienceLevel(payload.experienceLevel);
  useBuilderStore.setState({
+ strategyId: null,
  nodes: payload.nodes,
  edges: payload.edges,
  selectedNodeId: null,
  });
  runLiveVerification();
  };
- const handleDownloadCode = () => {
- if (!generatedCode) return;
- const access = hasTierAccess(subscriptionTier, 'code_export', exportsUsedThisMonth);
- if (!access.allowed) {
- setUpgradeGate({
- open: true,
- recommended: access.requiredTier,
- reason: access.reason,
- });
+ const [exportNotice,setExportNotice] = useState("");
+ const downloadPending = React.useRef(false);
+ const retryKey = React.useRef<{source:string,id:string}|null>(null);
+ const handleDownloadCode = async () => {
+ if (downloadPending.current) return;
+ if (!generatedCode || !validation.logicPassed || !validation.riskPolicyPassed) {
+ setPanel("Review");
+ setIsStartHereOpen(false);
+ setExportNotice("Add an indicator and a positive stop-loss. Use alert-only drawdown settings from 1% to 15%.");
+ return;
+ }
+ setExportNotice("");
+ downloadPending.current = true;
+ try {
+ if (retryKey.current?.source !== generatedCode) retryKey.current={source:generatedCode,id:crypto.randomUUID()};
+ const res=await fetch("/api/builder/download",{method:"POST",headers:{"Content-Type":"application/json"},
+ body:JSON.stringify({requestId:retryKey.current.id})});
+ const receipt=await res.json();
+ if (!res.ok || !receipt.allowed) {
+ setExportNotice(receipt.error || "Download unavailable. Please retry.");
  return;
  }
  const ext = exportTarget === 'mql5' ? 'mq5' : 'pine';
@@ -178,11 +257,13 @@ export default function BuilderWorkspacePage() {
  link.download = `${robotName.replace(/[^a-zA-Z0-9_]/g, '_')}.${ext}`;
  link.click();
  URL.revokeObjectURL(url);
- incrementExportsUsed();
+ retryKey.current=null;
+ } catch {setExportNotice("Download could not be confirmed. Please retry.");}
+ finally {downloadPending.current=false;}
  };
 
  return (
- <div className="flex h-screen flex-col bg-[#121417] text-[#E2E8F0] overflow-hidden">
+ <div className="flex h-dvh flex-col bg-[#121417] text-[#E2E8F0] overflow-hidden">
  <BuilderTopBar
  robotName={robotName}
  onRobotNameChange={setRobotName}
@@ -194,24 +275,32 @@ export default function BuilderWorkspacePage() {
  creditsBalance={creditsBalance}
  validation={validation}
  onExportClick={handleDownloadCode}
- onOpenStrategyReader={() => setIsReaderOpen(true)}
- onOpenCloudLibrary={() => setIsLibraryOpen(true)}
+ onOpenStrategyReader={() => { showCanvas(); setIsReaderOpen(true); }}
+ onOpenCloudLibrary={() => { showCanvas(); setIsLibraryOpen(true); }}
  />
 
- <div className="flex flex-1 overflow-hidden">
+ {exportNotice && <p role="alert" className="bg-amber-950 px-4 py-2 text-xs text-amber-200">{exportNotice} <button type="button" className="underline" onClick={()=>setExportNotice("")}>Dismiss</button></p>}
+ <nav aria-label="Builder panels" className="grid grid-cols-3 border-b border-slate-700 text-sm lg:hidden">
+ {(["Blocks","Canvas","Review"] as const).map(tab => <button key={tab} type="button"
+   aria-pressed={panel === tab} onClick={() => setPanel(tab)}
+   className="min-h-11 aria-pressed:bg-emerald-400/15 aria-pressed:text-emerald-300">{tab}</button>)}
+ </nav>
+ <div className="flex flex-1 min-h-0 overflow-hidden">
+ <div className={panel === "Blocks" ? "contents" : "hidden lg:contents"}>
  <BlockLibrarySidebar
  experienceLevel={experienceLevel}
- onAddBlock={handleAddBlock}
- onSelectTemplate={loadTemplate}
+ onAddBlock={(type,data) => { handleAddBlock(type,data); showCanvas(); }}
+ onSelectTemplate={(template) => { loadTemplate(template); showCanvas(); }}
  />
 
- <div className="relative flex-1 bg-[#121417]">
+ </div>
+ <div className={`relative min-w-0 flex-1 bg-[#121417] ${panel === "Canvas" ? "" : "hidden lg:block"}`}>
  <StartHereOverlay
  isOpen={isStartHereOpen}
  onClose={() => setIsStartHereOpen(false)}
- onSelectTemplate={loadTemplate}
- onOpenStrategyReader={() => setIsReaderOpen(true)}
- onOpenCloudLibrary={() => setIsLibraryOpen(true)}
+ onSelectTemplate={(template) => { loadTemplate(template); showCanvas(); }}
+ onOpenStrategyReader={() => { showCanvas(); setIsReaderOpen(true); }}
+ onOpenCloudLibrary={() => { showCanvas(); setIsLibraryOpen(true); }}
  onApplyWizardGraph={handleApplyWizardGraph}
  />
  <ReactFlow
@@ -226,7 +315,7 @@ export default function BuilderWorkspacePage() {
  onEdgesDelete={handleEdgesDelete}
  onEdgesChange={onFlowEdgesChange}
  onConnect={onConnect}
- onNodeClick={(_, node) => setSelectedNodeId(node.id)}
+ onNodeClick={(_, node) => { setSelectedNodeId(node.id); setPanel("Review"); }}
  onPaneClick={() => setSelectedNodeId(null)}
  snapToGrid={snapToGrid}
  snapGrid={[16, 16]}
@@ -244,7 +333,7 @@ export default function BuilderWorkspacePage() {
 
  </div>
 
- <aside className="flex w-80 xl:w-96 shrink-0 flex-col gap-3 overflow-y-auto border-l border-[#2A2F38] bg-[#14171C] p-3.5 text-xs">
+ <aside className={`${panel === "Review" ? "flex" : "hidden lg:flex"} w-full lg:w-80 xl:w-96 shrink-0 flex-col gap-3 overflow-y-auto border-l border-[#2A2F38] bg-[#14171C] p-3.5 text-xs`}>
  <div className="flex items-center justify-between rounded-lg border border-[#2A2F38] bg-[#181B20] px-3 py-2">
  <div>
  <span className="text-[10px] text-[#64748B] uppercase">Active Plan: </span>
@@ -262,14 +351,14 @@ export default function BuilderWorkspacePage() {
  </div>
  <StrategyIntelligenceCard
  intelligence={intelligence}
- onOpenWelcomeHub={() => setIsStartHereOpen(true)}
+ onOpenWelcomeHub={() => { setPanel("Canvas"); setIsStartHereOpen(true); }}
  />
 
  <StrategyPassportCard
  robotName={robotName}
- symbol={String((nodes.find((n) => n.type === 'marketNode')?.data as any)?.symbol || 'XAUUSD')}
- timeframe={String((nodes.find((n) => n.type === 'marketNode')?.data as any)?.timeframe || 'H1')}
- riskPerTradePct={Number((nodes.find((n) => n.type === 'riskPortfolioNode')?.data as any)?.riskPerTradePct ?? 1)}
+ symbol={String((nodes.find((n) => n.type === 'marketNode')?.data)?.symbol || 'XAUUSD')}
+ timeframe={String((nodes.find((n) => n.type === 'marketNode')?.data)?.timeframe || 'H1')}
+ riskPerTradePct={Number((nodes.find((n) => n.type === 'riskPortfolioNode')?.data)?.riskPerTradePct ?? 1)}
  drawdownAlertPct={intelligence.riskConfig.drawdownAlertPct}
  passport={passport}
  onAttachMt5Report={attachVerifiedMt5Report}
@@ -298,7 +387,7 @@ export default function BuilderWorkspacePage() {
  <div className="flex flex-1 flex-col rounded-lg border border-[#2A2F38] bg-[#181B20] overflow-hidden min-h-[220px]">
  <div className="flex items-center justify-between border-b border-[#2A2F38] bg-[#14171C] px-3 py-2">
  <span className="font-semibold tracking-wider text-[#94A3B8] uppercase text-[10px]">
- Compiled Output
+ Source preview
  </span>
  <div className="flex gap-1">
  <button
@@ -332,23 +421,25 @@ export default function BuilderWorkspacePage() {
  </div>
  </aside>
  </div>
+ <div className={`${panel === "Review" ? "block" : "hidden lg:block"} max-h-[32dvh] overflow-auto shrink-0`}>
  <BacktestResultsDrawer />
+ </div>
 
  <AiStrategyReaderModal
  isOpen={isReaderOpen}
  onClose={() => setIsReaderOpen(false)}
  />
- <CloudLibraryDrawer
+ {isLibraryOpen && <CloudLibraryDrawer
  isOpen={isLibraryOpen}
  onClose={() => setIsLibraryOpen(false)}
- />
+ />}
  <UpgradeGateModal
  isOpen={upgradeGate.open}
  onClose={() => setUpgradeGate((s) => ({ ...s, open: false }))}
  currentTier={subscriptionTier}
  recommendedTier={upgradeGate.recommended}
  gateReason={upgradeGate.reason}
- onSelectPreviewTier={(tier) => setSubscriptionTier(tier)}
+
  />
  </div>
  );

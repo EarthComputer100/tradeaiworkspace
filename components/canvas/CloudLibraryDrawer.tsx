@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import type { Node, Edge } from '@xyflow/react';
 import { createClient } from '@/lib/supabase/client';
-import { useBuilderStore, selectRiskNode } from '@/store/useBuilderStore';
+import { useBuilderStore } from '@/store/useBuilderStore';
 import type { ExperienceLevel, ValidationStageState } from '@/types/builder-v2';
 
 interface SavedStrategyRecord {
@@ -29,7 +29,7 @@ interface CloudLibraryDrawerProps {
 
 export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps) {
  const [strategies, setStrategies] = useState<SavedStrategyRecord[]>([]);
- const [isLoading, setIsLoading] = useState(false);
+ const [isLoading, setIsLoading] = useState(true);
  const [isSaving, setIsSaving] = useState(false);
  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -48,25 +48,28 @@ export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps)
  const riskNode = nodes.find((n) => n.type === 'riskPortfolioNode');
  const supabase = createClient();
 
- const fetchStrategies = async () => {
+ const fetchStrategies = React.useCallback(async () => {
+ const { data: { user } } = await supabase.auth.getUser();
  setIsLoading(true);
+ setStrategies([]);
+ if (!user) { setIsLoading(false); return; }
  const { data, error } = await supabase
  .from('strategies')
- .select('*')
+ .select('*').eq('user_id', user.id)
  .order('updated_at', { ascending: false });
 
  if (!error && data) {
  setStrategies(data as SavedStrategyRecord[]);
  }
  setIsLoading(false);
- };
+ }, [supabase]);
 
  useEffect(() => {
  if (isOpen) {
- fetchStrategies();
- setStatusMessage(null);
+ const task = requestAnimationFrame(() => void fetchStrategies());
+ return () => cancelAnimationFrame(task);
  }
- }, [isOpen]);
+ }, [isOpen, fetchStrategies]);
 
  if (!isOpen) return null;
 
@@ -111,12 +114,14 @@ export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps)
  const currentRecord = strategies.find((s) => s.id === strategyId);
  const nextVersion = currentRecord ? currentRecord.version + 1 : 1;
 
+ if (strategyId && !currentRecord) { setStatusMessage("Original strategy unavailable. Reload your library before saving."); setIsSaving(false); return; }
  if (strategyId && currentRecord) {
  const { error } = await supabase
  .from('strategies')
  .update(buildPayload(nextVersion))
- .eq('id', strategyId);
+ .eq('user_id', user.id).eq('id', strategyId).eq('version', currentRecord.version).select('id').single();
 
+ if (error) setStatusMessage("Save failed. Check the cloud version before retrying.");
  if (!error) {
  setStatusMessage(`Saved ${robotName} (v${nextVersion}) to cloud.`);
  await fetchStrategies();
@@ -128,6 +133,7 @@ export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps)
  .select('id')
  .single();
 
+ if (error || !data) setStatusMessage("Cloud save failed. Keep this tab open and retry.");
  if (!error && data) {
  useBuilderStore.setState({ strategyId: data.id });
  setStatusMessage(`Created ${robotName} (v1) in Cloud Library.`);
@@ -198,7 +204,7 @@ export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps)
  onClick={onClose}
  className="rounded px-2 py-1 text-[#94A3B8] hover:bg-[#22262E] hover:text-white"
  >
- 
+ Close
  </button>
  </div>
 
@@ -207,7 +213,7 @@ export function CloudLibraryDrawer({ isOpen, onClose }: CloudLibraryDrawerProps)
  <button
  type="button"
  onClick={handleSaveStrategy}
- disabled={isSaving}
+ disabled={isSaving || isLoading}
  className="w-full rounded bg-[#2EBD85] py-2 font-semibold text-[#121417] hover:bg-[#34d399] disabled:opacity-50"
  >
  {isSaving ? 'Saving Revision...' : `Save Current Canvas (${robotName})`}

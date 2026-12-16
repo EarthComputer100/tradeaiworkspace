@@ -1,7 +1,7 @@
 "use client";
 
 import { RegionalSelectorModal } from "@/components/workspace/RegionalSelectorModal";
-import { useWorkspaceStore } from "@/store/useWorkspaceStore";
+
 
 import React, { useState, useEffect, useRef } from "react";
 import { z } from "zod";
@@ -73,17 +73,14 @@ const DEMO_CHAPTERS = [
  {
  badge: "CHAPTER 4 OF 4 0:34 0:45",
  title: "4. One-Click MT5 & TradingView Export",
- desc: "Confirm your non-custodial understanding and download clean, ready-to-compile .ex5, .mq5, and .pine strategy files in seconds.",
- pills: [" MetaTrader 5 (.ex5/.mq5)", " TradingView (.pine)", " Validated Output"],
+ desc: "Confirm your non-custodial understanding and download clean, ready-to-compile .mq5, and .pine strategy files in seconds.",
+ pills: [" MetaTrader 5 (.mq5)", " TradingView (.pine)", " Validated Output"],
  },
 ];
 
 export default function TradeaiWorkSpaceStudio() {
 
  const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
- const browsingEdition = useWorkspaceStore((s) => s.browsingEdition);
- const setBrowsingEdition = useWorkspaceStore((s) => s.setBrowsingEdition);
-
 // Live Supabase User & Subscription State
  const [userEmail, setUserEmail] = useState<string | null>(null);
  const [liveTier, setLiveTier] = useState<SubscriptionTier>("free");
@@ -113,7 +110,7 @@ export default function TradeaiWorkSpaceStudio() {
  const [fastPeriod, setFastPeriod] = useState(9);
  const [slowPeriod, setSlowPeriod] = useState(21);
  const [rsiPeriod, setRsiPeriod] = useState(14);
- const [rsiOversold, setRsiOversold] = useState(30);
+ const rsiOversold = 30;
  const [atrThreshold, setAtrThreshold] = useState(2.25);
  const [drawdownPct, setDrawdownPct] = useState(4);
  const [comfortVal, setComfortVal] = useState(45);
@@ -143,7 +140,7 @@ export default function TradeaiWorkSpaceStudio() {
  text: "Hi! I am your TradeaiWorkSpace AI Co-Pilot. Ask me anything about your robots Trend Detector, Noise Protection filter, or non-custodial drawdown alerts.",
  },
  ]);
- const [walkthroughChapter, setWalkthroughChapter] = useState(0);
+
  const [howToFilter, setHowToFilter] = useState("all");
  const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -193,6 +190,7 @@ export default function TradeaiWorkSpaceStudio() {
  if (accepted) setConsentChecked(true);
  };
 
+
  syncAccount();
  const {
  data: { subscription },
@@ -201,29 +199,19 @@ export default function TradeaiWorkSpaceStudio() {
  });
 
  return () => subscription.unsubscribe();
- if (false) {
- setTimeout(() => {
- const el = document.getElementById("studio") || document.querySelector("main");
- el?.scrollIntoView({ behavior: "smooth" });
- }, 150);
- }
 }, []);
 
  // Step 4 AI Assembly Animation
  useEffect(() => {
  if (wizardStep !== 4) return;
- setAssemblyIndex(0);
+ let step = 0;
  const interval = setInterval(() => {
- setAssemblyIndex((prev) => {
- if (prev >= 4) {
- clearInterval(interval);
- setTimeout(() => setWizardStep(5), 600);
- return 4;
- }
- return prev + 1;
- });
+   step++;
+   setAssemblyIndex(step);
+   if (step === 4) clearInterval(interval);
  }, 340);
- return () => clearInterval(interval);
+ const done = setTimeout(() => setWizardStep(5), 2300);
+ return () => { clearInterval(interval); clearTimeout(done); };
  }, [wizardStep]);
 
  const activeMarket = MARKETS.find((m) => m.id === marketId) || MARKETS[0];
@@ -252,9 +240,9 @@ export default function TradeaiWorkSpaceStudio() {
  };
 
  // Auto-load parameters from Calculator Quick-Start Templates (19 symbols)
- useEffect(() => {
- if (typeof window === "undefined") return;
+ const applyInitialQuery = React.useEffectEvent(() => {
  const params = new URLSearchParams(window.location.search);
+ if (params.get("view") === "howto") setMainView("howto");
  const sym = params.get("symbol")?.toUpperCase();
  const lots = params.get("lots");
  const risk = params.get("risk");
@@ -331,6 +319,10 @@ export default function TradeaiWorkSpaceStudio() {
  const cleanQuery = params.toString();
  window.history.replaceState({}, "", cleanQuery ? `/?${cleanQuery}` : "/");
  }
+ });
+ useEffect(() => {
+ const frame = requestAnimationFrame(() => applyInitialQuery());
+ return () => cancelAnimationFrame(frame);
  }, []);
 
  const handleSelectPreset = (p: (typeof POPULAR_PRESETS)[number]) => {
@@ -461,15 +453,15 @@ export default function TradeaiWorkSpaceStudio() {
  },
  });
 
- // Real Backend Export Handler (.ex5, .mq5, or Pine Script v6)
- const handleRealExport = async (target: "ex5_compiled" | "mq5_source" | "pine_script_v6") => {
+ // Real Backend Export Handler (.mq5, or Pine Script v6)
+ const handleRealExport = async (target: "mq5_source" | "pine_script_v6") => {
  if (!consentChecked) {
  showToast("Please check the non-custodial confirmation box first");
  return;
  }
 
  if (target === "mq5_source" && liveTier !== "advanced_99") {
- showToast("Raw .MQ5 source requires the Advanced ($99/mo) plan. Use .EX5 or Pine v6 on Free!");
+ showToast("Raw .MQ5 source requires the Advanced ($99/mo) plan. Use Pine v6 on Free!");
  return;
  }
 
@@ -477,7 +469,7 @@ export default function TradeaiWorkSpaceStudio() {
  try {
  // Record legal consent on backend if signed in and not yet saved
  if (userEmail && !hasServerConsent) {
- await fetch("/api/legal-consent", {
+ const consentResponse = await fetch("/api/legal-consent", {
  method: "POST",
  headers: { "Content-Type": "application/json" },
  body: JSON.stringify({
@@ -486,6 +478,7 @@ export default function TradeaiWorkSpaceStudio() {
  acceptedHypotheticalRisk: true,
  }),
  });
+ if (!consentResponse.ok) throw new Error("Could not save consent. Try again.");
  setHasServerConsent(true);
  }
 
@@ -525,7 +518,7 @@ export default function TradeaiWorkSpaceStudio() {
  }
 
  const blob = await res.blob();
- const ext = target === "mq5_source" ? "mq5" : "ex5";
+ const ext = "mq5";
  const url = window.URL.createObjectURL(blob);
  const a = document.createElement("a");
  a.href = url;
@@ -616,6 +609,10 @@ export default function TradeaiWorkSpaceStudio() {
  }),
  });
  const data = await res.json();
+ if (!res.ok || !data.escalated || !data.ticketId) {
+ showToast(res.status === 401 ? "Sign in to submit a support ticket." : "Ticket was not saved. Please try again.");
+ return;
+ }
  setAiMessages((prev) =>
  prev.map((m, idx) =>
  idx === msgIndex
@@ -692,12 +689,14 @@ export default function TradeaiWorkSpaceStudio() {
  </div>
 
  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+ <a href="/giveaways" className="px-3 py-2 text-sm font-medium text-emerald-300 hover:underline">Giveaways</a>
+ <a href="/tools" className="px-3 py-2 text-sm font-medium text-emerald-300 hover:underline">Free tools</a>
  {/* Live Plan Badge & Login Link */}
  <a
- href="/login"
+ href={userEmail ? "/workspace" : "/login"}
  className="px-3 py-1.5 rounded-xl bg-[#09101d] border border-emerald-500/35 text-xs font-mono text-emerald-300 hover:bg-slate-800 transition-all"
  >
- {userEmail ? `Plan: ${liveTier.toUpperCase()}` : "Plan: FREE Sign In"}
+ {userEmail ? `Dashboard · ${liveTier.toUpperCase()}` : "Plan: FREE Sign In"}
  </a>
 
  {/* Beginner / Expert Toggle */}
@@ -744,20 +743,21 @@ export default function TradeaiWorkSpaceStudio() {
  {mainView === "builder" && (
  <div className="border-b border-slate-800/70 bg-[#070c17]/80 backdrop-blur-md">
  <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
- <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0">
+ <div className="grid w-full grid-cols-5 gap-1 xl:flex xl:w-auto xl:gap-2">
  {[
  { num: 1, label: "Welcome" },
  { num: 2, label: "Market & Pace" },
  { num: 3, label: "Goal & Style" },
  { num: 4, label: "AI Assembly" },
  { num: 5, label: "Meet Your Robot" },
- ].map((st, idx) => (
+ ].map((st) => (
  <React.Fragment key={st.num}>
- {idx > 0 && <span className="text-slate-700 text-xs"></span>}
+ 
  <button
  type="button"
- onClick={() => setWizardStep(st.num as 1 | 2 | 3 | 4 | 5)}
- className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-all ${
+ onClick={() => { setAssemblyIndex(0); setWizardStep(st.num as 1 | 2 | 3 | 4 | 5); }}
+ aria-current={wizardStep === st.num ? "step" : undefined}
+ className={`flex flex-col xl:flex-row items-center justify-center gap-1 xl:gap-2 xl:px-3 py-1.5 rounded-lg text-[10px] sm:text-xs transition-all ${
  wizardStep === st.num
  ? "font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/50"
  : st.num < wizardStep
@@ -857,7 +857,7 @@ export default function TradeaiWorkSpaceStudio() {
 
  <div className="pt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-300">
  <span className="flex items-center gap-1.5">
- <strong className="text-emerald-400"></strong> MT5 (.ex5 / .mq5) Compatible
+ <strong className="text-emerald-400"></strong> MT5 (.mq5) Compatible
  </span>
  <span className="flex items-center gap-1.5">
  <strong className="text-emerald-400"></strong> TradingView (.pine) Ready
@@ -1204,7 +1204,7 @@ export default function TradeaiWorkSpaceStudio() {
  type="button"
  onClick={() => {
  applyWizardToParams();
- setWizardStep(4);
+ setAssemblyIndex(0); setWizardStep(4);
  }}
  className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500 hover:brightness-110 text-slate-950 font-bold text-xs sm:text-sm shadow-[0_0_24px_rgba(34,211,238,0.35)]"
  >
@@ -1715,7 +1715,7 @@ export default function TradeaiWorkSpaceStudio() {
  </div>
  <div className="rounded-xl bg-[#070d19] border border-slate-800/90 p-3 flex items-center gap-2 text-slate-200">
  <span className="text-emerald-400 font-bold"></span>
- <span>MetaTrader 5 (.ex5 / .mq5) Ready</span>
+ <span>MetaTrader 5 (.mq5) Ready</span>
  </div>
  <div className="rounded-xl bg-[#070d19] border border-slate-800/90 p-3 flex items-center gap-2 text-slate-200">
  <span className="text-emerald-400 font-bold"></span>
@@ -1763,21 +1763,8 @@ export default function TradeaiWorkSpaceStudio() {
  </label>
  </div>
 
- {/* 3 Real Export Buttons (.EX5, .PINE, .MQ5) */}
- <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
- <button
- type="button"
- disabled={!consentChecked || isExporting}
- onClick={() => handleRealExport("ex5_compiled")}
- className={`py-3 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
- consentChecked
- ? "bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.35)]"
- : "bg-slate-800/90 text-slate-500 border border-slate-700/80 cursor-not-allowed"
- }`}
- >
- <span> MT5 Compiled (.ex5)</span>
- </button>
-
+ <p className="text-xs text-slate-400">For .ex5 files, compile the MQ5 source in MetaEditor.</p>
+ <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
  <button
  type="button"
  disabled={!consentChecked || isExporting}

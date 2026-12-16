@@ -42,3 +42,11 @@ next-env.d.ts
 
 # Local test EA compilations
 tmp_exports/
+.vercel
+.env*
+
+!.env.example
+/review/runs/
+/review/dbcheck/node_modules/
+__pycache__/
+.venv/

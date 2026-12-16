@@ -9,13 +9,15 @@ export function Footer() {
  <p>
  TradeaiWorkSpace is a non-custodial software engineering and workflow
  tool (technology facilitator). We do not provide financial advice,
- trading signals, or brokerage custody/execution. Stop-loss thresholds
- (1%-15%) send alert notifications only and never auto-close live
- positions.
+ trading signals, or brokerage custody/execution. Drawdown thresholds
+ (1%–15%) trigger alerts by default.
  </p>
  </div>
 
  <nav className="flex flex-wrap gap-5 text-slate-300">
+ <Link href="/giveaways" className="hover:text-emerald-400">EA &amp; Pine library</Link>
+ <Link href="/tools" className="hover:text-emerald-400">Free trading tools</Link>
+ <Link href="/tools/xauusd-calculator" className="hover:text-emerald-400">Gold calculator</Link>
  <Link href="/pricing" className="hover:text-emerald-400">
  Pricing
  </Link>
@@ -25,7 +27,7 @@ export function Footer() {
  <Link href="/privacy" className="hover:text-emerald-400">
  Privacy Policy
  </Link>
- <Link href="/refund" className="hover:text-emerald-400">
+ <Link href="/refund-policy" className="hover:text-emerald-400">
  Refund Policy
  </Link>
  <Link href="/contact" className="hover:text-emerald-400">
@@ -33,7 +35,6 @@ export function Footer() {
  </Link>
  </nav>
  </div>
- <div className="mt-3 text-xs text-zinc-400"><Link href="/tools/xauusd-calculator" className="hover:text-emerald-400 transition">Free XAUUSD Calculator</Link></div>
 </footer>
  );
 }

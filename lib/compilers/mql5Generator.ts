@@ -63,7 +63,7 @@ export function generateMql5Code(
  const enableEmailAlert = guards.enableEmailAlert ?? true;
 
  const strategyId = String(config.strategyId || safeName);
- const webhookSecret = String(config.webhookSecret || "tws_live_secret");
+ const webhookSecret = String(config.webhookSecret || "");
  const statusPingUrl = String(config.statusPingUrl || "https://tradeaiworkspace.com/api/ea/status-ping");
 
  return `//+------------------------------------------------------------------+
@@ -85,7 +85,7 @@ input int InpFastEMA = ${fastEma};
 input int InpSlowEMA = ${slowEma};
 input int InpATRPeriod = ${atrPeriod};
 input double InpMinATRThreshold = ${minAtrThreshold};
-input double InpDrawdownAlertPct = ${clampedDd.toFixed(1)}; // Drawdown Guardrail (1% - 15%)
+input double InpDrawdownAlertPct = ${clampedDd.toFixed(2)}; // Drawdown Guardrail (1% - 15%)
 input bool InpAutoCloseOnDrawdown = ${autoCloseDefault}; // Default: false (Notification-Only)
 input bool InpEnablePushAlert = ${enablePushAlert};
 input bool InpEnableEmailAlert = ${enableEmailAlert};
@@ -93,7 +93,7 @@ input double InpPartialClosePct = 50.0; // Partial TP volume %
 input int InpBreakEvenPoints = 150; // Move SL to BE after +points
 
 //--- 2. Live Status Ping Settings (Tools -> Options -> Expert Advisors)
-input bool InpEnableStatusPing = true;
+input bool InpEnableStatusPing = false;
 input string InpStatusPingUrl = "${statusPingUrl}";
 input string InpStrategyId = "${strategyId}";
 input string InpWebhookSecret = "${webhookSecret}";
@@ -243,10 +243,10 @@ void ManageOpenPositions()
 //+------------------------------------------------------------------+
 void SendWorkspaceStatusPing(string endpointUrl, string strategyId, string secret, double ddPct)
 {
- if(MQLInfoInteger(MQL_TESTER)) return;
+ if(MQLInfoInteger(MQL_TESTER) || secret == "" || strategyId == "") return;
 
  string json = StringFormat(
- "{\"strategyId\":\"%s\",\"secret\":\"%s\",\"symbol\":\"%s\",\"equity\":%.2f,\"peakBalance\":%.2f,\"drawdownPct\":%.2f,\"openPositions\":%d,\"lastError\":%d}",
+ "{\\"strategyId\\":\\"%s\\",\\"secret\\":\\"%s\\",\\"symbol\\":\\"%s\\",\\"equity\\":%.2f,\\"peakBalance\\":%.2f,\\"drawdownPct\\":%.2f,\\"openPositions\\":%d,\\"lastError\\":%d}",
  strategyId,
  secret,
  _Symbol,
@@ -267,7 +267,7 @@ void SendWorkspaceStatusPing(string endpointUrl, string strategyId, string secre
  ArrayResize(postData, len - 1); // Strip trailing null byte so JSON parsers accept payload
  }
 
- string headers = "Content-Type: application/json\r\n";
+ string headers = "Content-Type: application/json\\r\\n";
  ResetLastError();
  int res = WebRequest("POST", endpointUrl, headers, 5000, postData, result, resultHeaders);
 

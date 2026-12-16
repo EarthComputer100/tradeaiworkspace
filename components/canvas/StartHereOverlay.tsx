@@ -1,5 +1,6 @@
 'use client';
 
+import type { Node, Edge } from '@xyflow/react';
 import React, { useState } from 'react';
 import {
  STARTER_STRATEGY_TEMPLATES,
@@ -25,8 +26,8 @@ interface StartHereOverlayProps {
  onOpenCloudLibrary: () => void;
  onApplyWizardGraph: (payload: {
  name: string;
- nodes: any[];
- edges: any[];
+ nodes: Node[];
+ edges: Edge[];
  experienceLevel: 'beginner' | 'intermediate' | 'advanced';
  }) => void;
 }
@@ -231,9 +232,9 @@ export function StartHereOverlay({
 
  return (
  <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#0B0D10]/85 p-4 backdrop-blur-sm">
- <div className="w-full max-w-4xl rounded-xl border border-[#2A2F38] bg-[#14171C] shadow-2xl overflow-hidden">
+ <div className="w-full max-w-4xl rounded-xl border border-[#2A2F38] bg-[#14171C] shadow-2xl max-h-full overflow-y-auto">
  {/* Top Bar */}
- <div className="flex items-center justify-between border-b border-[#2A2F38] bg-[#181B20] px-6 py-4">
+ <div className="flex flex-wrap items-center justify-between border-b border-[#2A2F38] bg-[#181B20] px-6 py-4">
  <div>
  <div className="text-[11px] font-semibold tracking-wider text-[#2EBD85] uppercase">
  TradeaiWorkSpace Discover Build Validate Test Automate
@@ -241,11 +242,11 @@ export function StartHereOverlay({
  <h2 className="mt-0.5 text-lg font-semibold text-white">
  {view === 'hub' && 'Choose how you would like to build your strategy'}
  {view === 'wizard' && `Guided Strategy Architect Step ${step} of 4`}
- {view === 'templates' && 'Verified Starter Blueprints'}
+ {view === 'templates' && 'Starter Blueprints'}
  </h2>
  </div>
 
- <div className="flex items-center gap-2">
+ <div className="flex flex-wrap items-center gap-2">
  {view !== 'hub' && (
  <button
  type="button"
@@ -264,7 +265,7 @@ export function StartHereOverlay({
  className="rounded border border-[#2A2F38] bg-[#121417] px-2.5 py-1.5 text-xs text-[#94A3B8] hover:text-white"
  title="Close welcome overlay"
  >
- 
+ Close
  </button>
  </div>
  </div>
@@ -272,7 +273,7 @@ export function StartHereOverlay({
  {/* VIEW 1: 3-MODE HUB */}
  {view === 'hub' && (
  <div className="p-6 space-y-5">
- <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+ <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
  {/* Mode 1: AI Guided Builder */}
  <button
  type="button"
@@ -348,7 +349,7 @@ export function StartHereOverlay({
  <div className="text-[#94A3B8]">
  Have trading notes, a YouTube breakdown, or a saved cloud strategy?
  </div>
- <div className="flex items-center gap-2.5">
+ <div className="flex flex-wrap items-center gap-2.5">
  <button
  type="button"
  onClick={() => {
@@ -378,7 +379,7 @@ export function StartHereOverlay({
  {view === 'wizard' && (
  <div className="p-6 space-y-5">
  {/* Progress Bar */}
- <div className="grid grid-cols-4 gap-2">
+ <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
  {[1, 2, 3, 4].map((num) => (
  <div
  key={num}
@@ -527,7 +528,7 @@ export function StartHereOverlay({
  )}
 
  {/* Wizard Navigation Footer */}
- <div className="flex items-center justify-between border-t border-[#2A2F38] pt-4">
+ <div className="flex flex-wrap items-center justify-between border-t border-[#2A2F38] pt-4">
  <button
  type="button"
  disabled={step === 1}
@@ -568,7 +569,7 @@ export function StartHereOverlay({
  className="flex flex-col justify-between rounded-lg border border-[#2A2F38] bg-[#181B20] p-4"
  >
  <div>
- <div className="flex items-center justify-between">
+ <div className="flex flex-wrap items-center justify-between">
  <span className="font-semibold text-white">{tpl.name}</span>
  <span className="rounded bg-[#22262E] px-2 py-0.5 font-mono text-[10px] text-[#2EBD85]">
  {tpl.recommendedSymbol} {tpl.defaultTimeframe}

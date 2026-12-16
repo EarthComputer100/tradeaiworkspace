@@ -1,16 +1,9 @@
 import type { MetadataRoute } from "next";
+import { baseUrl } from "@/lib/tools/catalog";
 
 export default function robots(): MetadataRoute.Robots {
- const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tradeaiworkspace.com";
-
- return {
- rules: [
- {
- userAgent: ["*", "OAI-SearchBot", "ChatGPT-User", "Googlebot", "Bingbot"],
- allow: ["/", "/llms.txt"],
- disallow: ["/api/", "/login"],
- },
- ],
- sitemap: `${baseUrl}/sitemap.xml`,
- };
+  return {
+    rules: process.env.NEXT_PUBLIC_STAGE !== "production" ? {userAgent:"*",disallow:"/"} : { userAgent: "*", allow: "/", disallow: ["/api/", "/login", "/workspace", "/admin/", "/auth/"] },
+    sitemap: baseUrl + "/sitemap.xml",
+  };
 }

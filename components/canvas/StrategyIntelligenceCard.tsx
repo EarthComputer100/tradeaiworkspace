@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
+
 import type { StrategyIntelligenceReport } from '@/lib/compiler/generate-code';
 
 interface StrategyIntelligenceCardProps {

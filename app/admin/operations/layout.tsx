@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
 const ALLOWED_ADMIN_EMAILS = new Set(
-  [process.env.ADMIN_EMAIL, "rkanatip@gmail.com"]
+  [process.env.ADMIN_EMAIL]
     .filter((v): v is string => Boolean(v))
     .map((e) => e.toLowerCase().trim())
 );

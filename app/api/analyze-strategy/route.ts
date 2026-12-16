@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { StrategyAnalysisRequestSchema, StrategyScorecardSchema } from '@/lib/analyzer/strategyGraderSchema';
 
-const SYSTEM_GRADING_PROMPT = `
+/* Original grading specification
 You are the TradeAI Workspace Deterministic Logic & Risk Auditor.
 Evaluate the user's plain-English trading rule description strictly on SOFTWARE SPECIFICATION COMPLETENESS and RISK HYGIENE.
 
@@ -15,7 +15,7 @@ CRITICAL COMPLIANCE RULES:
   4. Volatility / Session Guardrails (0-20): Are spread filters, ATR volatility caps, or trading session windows defined?
 - Provide 1 to 3 actionable engineering improvements (e.g., "Define an ATR-based stop-loss distance so the position-sizing calculator can compute exact lot/contract volume").
 - Return valid JSON matching the requested schema.
-`;
+*/
 
 export async function POST(req: NextRequest) {
   try {

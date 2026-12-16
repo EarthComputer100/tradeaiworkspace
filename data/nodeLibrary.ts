@@ -7,7 +7,7 @@ export interface LibraryItem {
   indicatorType?: string;
   isAdvanced?: boolean;
   stepOrder: number;
-  params?: Record<string, any>;
+  params?: Record<string, unknown>;
 }
 
 export const NODE_LIBRARY: {

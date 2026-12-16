@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import {
  SUBSCRIPTION_TIERS,
  type SubscriptionTierId,
@@ -12,7 +12,7 @@ interface UpgradeGateModalProps {
  currentTier: SubscriptionTierId;
  recommendedTier?: SubscriptionTierId;
  gateReason?: string;
- onSelectPreviewTier?: (tier: SubscriptionTierId) => void;
+
 }
 
 export function UpgradeGateModal({
@@ -21,45 +21,13 @@ export function UpgradeGateModal({
  currentTier,
  recommendedTier = 'pro_29',
  gateReason,
- onSelectPreviewTier,
+
 }: UpgradeGateModalProps) {
- const [loadingTier, setLoadingTier] = useState<string | null>(null);
-
  if (!isOpen) return null;
-
- const handleCheckout = async (tierId: SubscriptionTierId) => {
- if (tierId === 'free') {
- onClose();
- return;
- }
-
- setLoadingTier(tierId);
- try {
- const res = await fetch('/api/billing/checkout', {
- method: 'POST',
- headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({ tier: tierId }),
- });
- const data = await res.json();
- if (data?.url) {
- window.location.href = data.url;
- return;
- }
- } catch {
- // Fallback to preview mode if Stripe keys are not yet configured in local env
- } finally {
- setLoadingTier(null);
- }
-
- if (onSelectPreviewTier) {
- onSelectPreviewTier(tierId);
- onClose();
- }
- };
 
  return (
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D10]/85 p-4 backdrop-blur-sm">
- <div className="w-full max-w-5xl rounded-xl border border-[#2A2F38] bg-[#14171C] shadow-2xl overflow-hidden">
+ <div className="w-full max-w-5xl rounded-xl border border-[#2A2F38] bg-[#14171C] shadow-2xl max-h-full overflow-y-auto">
  <div className="flex items-center justify-between border-b border-[#2A2F38] bg-[#181B20] px-6 py-4">
  <div>
  <div className="text-[11px] font-semibold tracking-wider text-[#2EBD85] uppercase">
@@ -119,7 +87,7 @@ export function UpgradeGateModal({
  </div>
 
  <div className="mt-1 font-mono text-[11px] text-[#38BDF8]">
- {tier.includedCredits} Credits / mo
+ {tier.includedCredits} Credits {key === "free" ? "once" : "/ mo"}
  </div>
 
  <p className="mt-2 text-[11px] leading-relaxed text-[#94A3B8]">
@@ -138,8 +106,8 @@ export function UpgradeGateModal({
 
  <button
  type="button"
- disabled={isCurrent || loadingTier === key}
- onClick={() => handleCheckout(key)}
+ disabled={isCurrent}
+ onClick={() => window.location.assign(currentTier === "free" ? "/pricing" : "/workspace/billing")}
  className={`mt-5 w-full rounded-lg py-2 text-xs font-semibold transition-colors ${
  isCurrent
  ? 'border border-[#2A2F38] bg-[#181B20] text-[#64748B] cursor-default'
@@ -150,10 +118,8 @@ export function UpgradeGateModal({
  >
  {isCurrent
  ? 'Current Plan'
- : loadingTier === key
- ? 'Connecting Stripe...'
- : key === 'free'
- ? 'Continue Free'
+ : currentTier !== "free"
+ ? "Manage subscription"
  : `Upgrade to $${tier.priceMonthlyUsd}/mo`}
  </button>
  </div>
@@ -166,7 +132,7 @@ export function UpgradeGateModal({
  Need extra AI extractions? On-demand Workspace Credit Top-Ups are available on any active plan.
  </span>
  <span className="font-mono text-[10px] text-[#64748B]">
- Stripe Billing · Cancel Anytime
+ Paddle billing · Cancel Anytime
  </span>
  </div>
  </div>

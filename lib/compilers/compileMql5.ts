@@ -351,6 +351,7 @@ input int InpMaxSpreadPips = ${strategy.risk.maxSpreadPips};
 input ulong InpMagicNumber = ${strategy.magicNumber};
 // Alert-only drawdown threshold (1% - 15%). Sends warning only; never auto-closes positions.
 input double InpRiskAlertPct = ${strategy.risk.riskAlertPct};
+input bool InpNotifyPopup = ${strategy.risk.notifyPopup !== false};
 input bool InpNotifyPush = ${strategy.risk.notifyPush ? "true" : "false"};
 input bool InpNotifyEmail = ${strategy.risk.notifyEmail ? "true" : "false"};
 // Optional TradeaiWorkSpace Risk Aversion Guidance (ON/OFF) & adaptive volatility calibration
@@ -362,6 +363,23 @@ ${varBlock}
 CTrade trade;
 datetime lastBarTime = 0;
 bool riskAlertSent = false;
+int guardH4 = INVALID_HANDLE, guardH1 = INVALID_HANDLE;
+
+bool PassesRiskGuard()
+{
+ if(!InpRiskAversionGuidance) return true;
+ double h4[1], h1[1];
+ if(CopyBuffer(guardH4, 0, 1, 1, h4) != 1 || CopyBuffer(guardH1, 0, 1, 1, h1) != 1) return false;
+ return MathIsValidNumber(h4[0]) && MathIsValidNumber(h1[0])
+     && h4[0] <= 100 && h1[0] <= 100
+     && h4[0] > ${h4AdxCut} && h1[0] > ${h1AdxCut};
+}
+
+void OnDeinit(const int reason)
+{
+ if(guardH4 != INVALID_HANDLE) IndicatorRelease(guardH4);
+ if(guardH1 != INVALID_HANDLE) IndicatorRelease(guardH1);
+}
 
 ${uniqueDecls}
 
@@ -382,6 +400,15 @@ double GetBufferValue(int handle, int bufferIndex, int shift)
 //+------------------------------------------------------------------+
 int OnInit()
 {
+ if(InpStopLossPips < 5 || InpStopLossPips > 500 || InpTakeProfitPips < 5 || InpTakeProfitPips > 1000 ||
+    InpRiskAlertPct < 1 || InpRiskAlertPct > 15 || (!InpNotifyPopup && !InpNotifyPush && !InpNotifyEmail))
+    return INIT_PARAMETERS_INCORRECT;
+ if(InpRiskAversionGuidance)
+ {
+   guardH4 = iADXWilder(_Symbol, PERIOD_H4, 7);
+   guardH1 = iADXWilder(_Symbol, PERIOD_H1, 7);
+   if(guardH4 == INVALID_HANDLE || guardH1 == INVALID_HANDLE) return INIT_FAILED;
+ }
  trade.SetExpertMagicNumber(InpMagicNumber);
  ${uniqueInits || "// No indicator handles required"}
  return(INIT_SUCCEEDED);
@@ -403,7 +430,7 @@ void CheckRiskWarning()
  "[TradeaiWorkSpace Alert] %s drawdown reached %.2f%% (Threshold: %.2f%%). Positions remain open for your review.",
  _Symbol, drawdownPct, InpRiskAlertPct
  );
- Alert(msg);
+ if(InpNotifyPopup) Alert(msg);
  if(InpNotifyPush) SendNotification(msg);
  if(InpNotifyEmail) SendMail("TradeaiWorkSpace Risk Alert: " + _Symbol, msg);
  riskAlertSent = true;
@@ -475,12 +502,13 @@ void OnTick()
  if(${exitLongExpr}) ClosePositionsByType(POSITION_TYPE_BUY);
  if(${exitShortExpr}) ClosePositionsByType(POSITION_TYPE_SELL);
 
+ if(!PassesRiskGuard()) return;
  if(spreadPips > InpMaxSpreadPips) return;
  if(CountOpenPositions() > 0) return;
 
  // Evaluate Entry Rules on closed bar
- bool mtfLongOk = !mtfEnabled || (iClose(_Symbol, ${htfConst}, 1) >= iOpen(_Symbol, ${htfConst}, 1));
- bool mtfShortOk = !mtfEnabled || (iClose(_Symbol, ${htfConst}, 1) <= iOpen(_Symbol, ${htfConst}, 1));
+ bool mtfLongOk = ${!mtfEnabled} || (iClose(_Symbol, ${htfConst}, 1) >= iOpen(_Symbol, ${htfConst}, 1));
+ bool mtfShortOk = ${!mtfEnabled} || (iClose(_Symbol, ${htfConst}, 1) <= iOpen(_Symbol, ${htfConst}, 1));
 
  // Evaluate Entry Rules on closed bar
  if(${entryLongExpr} && mtfLongOk)
@@ -489,7 +517,7 @@ void OnTick()
  double tp = (InpTakeProfitPips > 0) ? NormalizeDouble(ask + InpTakeProfitPips * pipSize, _Digits) : 0.0;
  trade.Buy(InpLotSize, _Symbol, ask, sl, tp, "${strategy.name}");
  }
- else if(${entryShortExpr})
+ else if(${entryShortExpr} && mtfShortOk)
  {
  double sl = (InpStopLossPips > 0) ? NormalizeDouble(bid + InpStopLossPips * pipSize, _Digits) : 0.0;
  double tp = (InpTakeProfitPips > 0) ? NormalizeDouble(bid - InpTakeProfitPips * pipSize, _Digits) : 0.0;

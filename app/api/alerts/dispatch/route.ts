@@ -1,10 +1,11 @@
 ﻿import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 
 const DispatchAlertSchema = z.object({
-  workspaceId: z.string().min(1),
-  strategyName: z.string().min(1),
-  symbol: z.string().min(1),
+  workspaceId: z.string().trim().min(1).max(120),
+  strategyName: z.string().trim().min(1).max(120),
+  symbol: z.string().trim().min(1).max(120),
   currentDrawdownPct: z.number().min(0).max(100),
   thresholdPct: z.number().min(1).max(15),
   telegramChatId: z.string().optional(),
@@ -13,7 +14,12 @@ const DispatchAlertSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const db = await createClient();
+    const { data: { user }, error } = await db.auth.getUser();
+    if (error || !user) return NextResponse.json({ error: 'Sign in required' }, { status: 401 });
+    if (process.env.NEXT_PUBLIC_STAGE === "demo" || (process.env.NEXT_PUBLIC_STAGE === "staging" && process.env.ALLOW_STAGING_ALERTS !== "true"))
+      return NextResponse.json({ dispatched: false, error: "Delivery disabled in this environment" }, {status:503});
+    const body = await req.json().catch(() => null);
     const parsed = DispatchAlertSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -32,6 +38,12 @@ export async function POST(req: NextRequest) {
       telegramChatId,
       email,
     } = parsed.data;
+
+    if (!email && !telegramChatId) return NextResponse.json({ error: 'Select a channel' }, { status: 400 });
+    if ((email && (!user.email_confirmed_at || email.toLowerCase() !== user.email?.toLowerCase())) ||
+        (telegramChatId && telegramChatId !== user.app_metadata?.telegram_chat_id)) {
+      return NextResponse.json({ error: 'Verify the destination first' }, { status: 403 });
+    }
 
     if (currentDrawdownPct < thresholdPct) {
       return NextResponse.json({
@@ -104,13 +116,13 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({
-      dispatched: true,
+      dispatched: deliveries.some(item => item.status === 'sent'),
       timestamp: new Date().toISOString(),
       deliveries,
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: 'Failed to process alert dispatch', message: err instanceof Error ? err.message : 'Unknown error' },
+      { error: 'Failed to process alert dispatch' },
       { status: 500 }
     );
   }

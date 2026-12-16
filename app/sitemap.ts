@@ -1,20 +1,10 @@
 import type { MetadataRoute } from "next";
+import { baseUrl, catalog, tools } from "@/lib/tools/catalog";
 
 export default function sitemap(): MetadataRoute.Sitemap {
- const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tradeaiworkspace.com";
-
- return [
- {
- url: "https://tradeaiworkspace.com/tools/xauusd-calculator",
- lastModified: new Date(),
- changeFrequency: "weekly",
- priority: 0.9,
- },
- {
- url: baseUrl,
- lastModified: new Date(),
- changeFrequency: "weekly",
- priority: 1.0,
- },
- ];
+  return [
+    "/", "/giveaways", "/tools", ...tools.map(tool => "/tools/" + catalog[tool].slug),
+    "/about", "/pricing", "/contact", "/security", "/terms", "/privacy",
+    "/refund-policy", "/us", "/global",
+  ].map(path => ({ url: baseUrl + path }));
 }

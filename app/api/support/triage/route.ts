@@ -31,10 +31,10 @@ function generateAiResolutionAndPlan(issue: string, ctx: TriagePayload["workspac
  category = "billing_tier";
  severity = "high";
  frontlineFix =
- `Your account is currently on the **${tier.toUpperCase()}** plan. Compiled **.ex5** and **TradingView (.pine)** exports are unlocked on Free, while raw editable **.mq5** source code requires the **Advanced ($99/mo)** tier. If you already upgraded, sign out and back in to refresh your wallet token—or click **Escalate to Backoffice** below so our team can sync your subscription immediately.`;
+ `Your account is currently on the **${tier.toUpperCase()}** plan. Editable **.mq5** source code (compile to **.ex5** in MetaEditor) and **TradingView (.pine)** exports are unlocked on Free, while raw editable **.mq5** source code requires the **Advanced ($99/mo)** tier. If you already upgraded, sign out and back in to refresh your wallet token—or click **Escalate to Backoffice** below so our team can sync your subscription immediately.`;
  rootCause = `User attempted a tier-gated action (.mq5 export or Advanced preset) while credit_wallets.subscription_tier = '${tier}'.`;
  adminSteps = [
- "Verify Stripe PaymentIntent / PromptPay receipt in Stripe Dashboard for user email.",
+ "Verify Paddle transaction ID and receipt in the Paddle Dashboard for user email.",
  `Run SQL: UPDATE public.credit_wallets SET subscription_tier = 'advanced_99' WHERE user_id = '<USER_ID>';`,
  "Notify user to refresh Studio session and re-test .mq5 export.",
  ];
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
  const body = (await req.json()) as TriagePayload;
  const { action = "triage", ticketId, userIssue, workspaceContext } = body;
 
- if (!userIssue || !userIssue.trim()) {
+ if (typeof userIssue !== "string" || !userIssue.trim() || userIssue.length > 4000) {
  return NextResponse.json({ error: "MISSING_USER_ISSUE" }, { status: 400 });
  }
 
@@ -104,6 +104,10 @@ export async function POST(req: NextRequest) {
  );
 
  // Tier 2: Escalate existing or new ticket directly to Backoffice Management
+ if (!user) {
+ if (action === "escalate") return NextResponse.json({error:"Sign in to submit a ticket."},{status:401});
+ return NextResponse.json({escalated:false, ticketId:null, category, resolution:frontlineFix});
+ }
  if (action === "escalate") {
  if (ticketId) {
  const { data: updated, error } = await supabase
@@ -112,8 +116,8 @@ export async function POST(req: NextRequest) {
  status: "escalated_backoffice",
  updated_at: new Date().toISOString(),
  })
- .eq("id", ticketId)
- .select("id, status, backoffice_action_plan")
+ .eq("id", ticketId).eq("user_id", user.id)
+ .select("id, status")
  .single();
 
  if (!error && updated) {
@@ -121,9 +125,10 @@ export async function POST(req: NextRequest) {
  escalated: true,
  ticketId: updated.id,
  status: updated.status,
- backofficeActionPlan: updated.backoffice_action_plan,
+
  });
  }
+ return NextResponse.json({error:"Ticket unavailable."},{status:404});
  }
 
  const { data: inserted, error: insertErr } = await supabase
@@ -139,18 +144,17 @@ export async function POST(req: NextRequest) {
  workspace_snapshot: workspaceContext ?? {},
  backoffice_action_plan: backofficeActionPlan,
  })
- .select("id, status, backoffice_action_plan")
+ .select("id, status")
  .single();
 
- if (insertErr) {
- console.error("Backoffice escalation DB error:", insertErr);
+ if (insertErr || !inserted) {
+ return NextResponse.json({error:"Ticket could not be saved."},{status:503});
  }
 
  return NextResponse.json({
  escalated: true,
- ticketId: inserted?.id ?? `TWS-${Date.now()}`,
+ ticketId: inserted.id,
  status: "escalated_backoffice",
- backofficeActionPlan,
  });
  }
 
@@ -176,7 +180,6 @@ export async function POST(req: NextRequest) {
  ticketId: created?.id ?? null,
  category,
  resolution: frontlineFix,
- backofficeActionPlan,
  });
  } catch (err) {
  console.error("Support triage error:", err);

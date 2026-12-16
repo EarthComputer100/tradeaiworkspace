@@ -1,3 +1,4 @@
+import { walletFor } from "@/lib/billing/wallet";
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type } from "@google/genai";
 import { ParsedStrategySchema, type ParsedStrategy } from "@/types/strategy";
@@ -93,7 +94,7 @@ function buildReactFlowGraph(strategy: ParsedStrategy): {
  type: "default",
  position: { x: 1000, y: 240 },
  data: {
- label: `Non-Custodial Drawdown Guard: ${strategy.risk.riskAlertPct}% (Alert & Pause New Entries Only)`,
+ label: `Non-Custodial Drawdown Guard: ${strategy.risk.riskAlertPct}% (Alert Only)`,
  category: "RISK_GUARD",
  forceCloseOpenPositions: false,
  },
@@ -112,11 +113,13 @@ export async function POST(req: NextRequest) {
  const apiKey = process.env.GEMINI_API_KEY;
  if (!apiKey) {
  return NextResponse.json(
- { error: "GEMINI_API_KEY is missing in .env.local" },
+ { error: "AI parsing is unavailable. You can use the visual builder instead." },
  { status: 500 }
  );
  }
 
+ const spend=await walletFor("ai_strategy_parse");
+ if(spend instanceof Response) return spend;
  const ai = new GoogleGenAI({
  apiKey,
  httpOptions: { apiVersion: "v1beta" },
@@ -315,18 +318,20 @@ Strategy Description: ${userPrompt}`,
  const hasEntryRules =
  strategy.entryLong.length > 0 || strategy.entryShort.length > 0;
  const { nodes, edges } = buildReactFlowGraph(strategy);
+ const receipt=hasEntryRules ? await spend() : null;
+ if(receipt instanceof Response) return receipt;
 
  return NextResponse.json({
  strategy,
  nodes,
  edges,
+ receipt,
  readinessStatus: hasEntryRules ? "VERIFIED_COMPLETE" : "CONCEPT_DRAFT",
  canCompileCode: hasEntryRules,
  });
  } catch (err: unknown) {
  console.error("Parse strategy error:", err);
- const message =
- err instanceof Error ? err.message : "Failed to parse strategy";
+ const message = "Could not parse this strategy. Please retry.";
  return NextResponse.json({ error: message }, { status: 500 });
  }
 }

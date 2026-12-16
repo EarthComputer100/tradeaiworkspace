@@ -10,7 +10,7 @@ import { hasTierAccess } from '../lib/billing/tier-gating';
 console.log('=== SERGEANT SPENCER · STRATEGY CANVAS & ENGINE AUDIT ===\n');
 
 // TEST 1: Multi-Timeframe Compilation & Non-Custodial Guardrail (1%-15% Alert-Only)
-const sampleNodes: any[] = [
+const sampleNodes = [
   {
     id: 'm1',
     type: 'marketNode',
@@ -48,7 +48,7 @@ const sampleNodes: any[] = [
   },
 ];
 
-const sampleEdges: any[] = [
+const sampleEdges = [
   { id: 'e1', source: 'm1', target: 'i1' },
   { id: 'e2', source: 'i1', target: 'c1' },
   { id: 'e3', source: 'c1', target: 'p1' },
@@ -59,11 +59,11 @@ const mql5Result = compileStrategyGraph('Spencer_Audit_XAUUSD', sampleNodes, sam
 const pineResult = compileStrategyGraph('Spencer_Audit_XAUUSD', sampleNodes, sampleEdges, 'pine');
 
 assert.equal(mql5Result.validation.logicPassed, true, 'Logic validation must pass');
-assert.equal(mql5Result.validation.codeCompiled, true, 'MQL5 code must compile');
+assert.equal(mql5Result.validation.codeCompiled, false, "Generated source awaits MetaEditor");
 assert.match(mql5Result.code, /PERIOD_H4/, 'MQL5 must emit PERIOD_H4 override');
 assert.match(mql5Result.code, /InpRiskAlertPct/, 'MQL5 must emit InpRiskAlertPct');
 assert.match(pineResult.code, /request\.security\(syminfo\.tickerid,\s*"240"/, 'Pine v6 must emit 240m security call');
-console.log('[PASS] Test 1: MQL5 (PERIOD_H4) & Pine Script v6 ("240") multi-timeframe compilation verified.');
+console.log('[PASS] Test 1: MQL5 (PERIOD_H4) & Pine Script v6 ("240") multi-timeframe source checked.');
 
 // TEST 2: Drawdown Clamping (1% - 15%) & 4-Pillar Intelligence Separation
 const extremeRiskNodes = sampleNodes.map((n) =>
@@ -116,7 +116,7 @@ assert.equal(breachEval.overallStatus, 'Breach Risk Detected', 'FTMO 1-Step must
 console.log('[PASS] Test 4: Funding Readiness Lab FTMO 1-Step breach detection verified.');
 
 
-// TEST 5: Stripe 4-Tier Feature Gating Matrix
+// TEST 5: Builder 4-Tier Feature Gating Matrix
 assert.equal(hasTierAccess('free', 'code_export', 0).allowed, true, 'Free tier allows 1 trial export');
 assert.equal(hasTierAccess('free', 'code_export', 1).allowed, false, 'Free tier blocks 2nd export');
 assert.equal(hasTierAccess('assisted_9', 'ai_wizard').allowed, true, '$9 tier unlocks Guided Wizard');
@@ -124,6 +124,6 @@ assert.equal(hasTierAccess('assisted_9', 'mt5_passport_verification').allowed, f
 assert.equal(hasTierAccess('pro_29', 'mt5_passport_verification').allowed, true, '$29 tier unlocks MT5 Passport Verification');
 assert.equal(hasTierAccess('pro_29', 'funding_readiness_lab').allowed, false, '$29 tier gates Funding Readiness Lab');
 assert.equal(hasTierAccess('advanced_99', 'funding_readiness_lab').allowed, true, '$99 tier unlocks Funding Readiness Lab');
-console.log('[PASS] Test 5: Stripe 4-Tier Feature Gating Matrix (Free / $9 / $29 / $99) verified.');
+console.log('[PASS] Test 5: Builder 4-Tier Feature Gating Matrix (Free / $9 / $29 / $99) verified.');
 
 console.log('\n=== ALL 5 DETERMINISTIC ENGINE & BILLING AUDITS PASSED (0 ERRORS) ===');

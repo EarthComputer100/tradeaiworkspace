@@ -1,14 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
 export default function LoginPage() {
+ return <React.Suspense fallback={<p>Loading account…</p>}><LoginForm/></React.Suspense>;
+}
+
+function LoginForm() {
+ const demo = process.env.NEXT_PUBLIC_STAGE === "demo";
+ const ref=useSearchParams().get("ref");
+ const invite=ref && /^[a-f0-9-]{36}$/.test(ref)?ref:null;
  const router = useRouter();
- const [email, setEmail] = useState("");
- const [password, setPassword] = useState("");
- const [isSignUp, setIsSignUp] = useState(false);
+ const [email, setEmail] = useState(demo ? "demo@example.com" : "");
+ const [password, setPassword] = useState(demo ? "example-only" : "");
+ const [isSignUp, setIsSignUp] = useState(!!invite);
  const [loading, setLoading] = useState(false);
  const [message, setMessage] = useState<string | null>(null);
  const [error, setError] = useState<string | null>(null);
@@ -20,11 +27,13 @@ export default function LoginPage() {
  setMessage(null);
 
  try {
+ if (demo && isSignUp) { setMessage("Account creation is disabled in the demo. Use Sign In."); return; }
  if (isSignUp) {
  const { error: signUpError } = await supabaseBrowser.auth.signUp({
  email,
  password,
  options: {
+ data: { invite_code: invite },
  emailRedirectTo: `${window.location.origin}/auth/callback`,
  },
  });
@@ -39,7 +48,7 @@ export default function LoginPage() {
  password,
  });
  if (signInError) throw signInError;
- router.push("/workspace/canvas/test-ea");
+ router.replace(new URLSearchParams(window.location.search).get("redirect") === "/pricing" ? "/pricing" : "/workspace");
  router.refresh();
  }
  } catch (err: unknown) {
@@ -63,13 +72,15 @@ export default function LoginPage() {
  </p>
  </div>
 
+ {invite && isSignUp && <p className="text-xs text-teal-200">You’re signing up by invitation. Your inviter sees aggregate sign-up and payment counts. <a className="underline" href="/login">Continue without an invitation</a></p>}
+ {demo && <p className="text-teal-200 text-sm">Sample account only. Select Sign In to explore. Changes are temporary. Use sample data only.</p>}
  <form onSubmit={handleSubmit} className="space-y-4">
  <div>
- <label className="block text-xs font-medium text-slate-300 mb-1">
+ <label htmlFor="email" className="block text-xs font-medium text-slate-300 mb-1">
  Email
  </label>
  <input
- type="email"
+ id="email" autoComplete="email" readOnly={demo} type="email"
  required
  value={email}
  onChange={(e) => setEmail(e.target.value)}
@@ -79,11 +90,11 @@ export default function LoginPage() {
  </div>
 
  <div>
- <label className="block text-xs font-medium text-slate-300 mb-1">
+ <label htmlFor="password" className="block text-xs font-medium text-slate-300 mb-1">
  Password
  </label>
  <input
- type="password"
+ id="password" autoComplete={isSignUp ? "new-password" : "current-password"} readOnly={demo} type="password"
  required
  minLength={6}
  value={password}

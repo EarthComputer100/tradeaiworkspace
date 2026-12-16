@@ -1,116 +1,43 @@
-import { NextResponse } from 'next/server';
-import Stripe from 'stripe';
-import { createClient } from '@/lib/supabase/server';
+import { createClient } from "@/lib/supabase/server";
+import { admin, paddle, product } from "@/lib/billing/paddle";
 
-function getStripe() { return new Stripe(process.env.STRIPE_SECRET_KEY || "sk_test_placeholder", {
- apiVersion: '2026-10-28.endive',
-}); }
-
-interface CreditPackSpec {
- credits: number;
- amountUsd: number;
- amountThbSatang: number; // Stripe THB amounts are in satang (THB * 100)
- label: string;
-}
-
-const CREDIT_PACKS: Record<string, CreditPackSpec> = {
- pack_200: {
- credits: 200,
- amountUsd: 10,
- amountThbSatang: 35000, // 350.00 THB
- label: '200 Workspace Credits Top-Up',
- },
- pack_600: {
- credits: 600,
- amountUsd: 25,
- amountThbSatang: 87500, // 875.00 THB
- label: '600 Workspace Credits Top-Up',
- },
- pack_1500: {
- credits: 1500,
- amountUsd: 55,
- amountThbSatang: 192500, // 1,925.00 THB
- label: '1,500 Workspace Credits Top-Up',
- },
-};
-
-export async function POST(request: Request) {
- try {
- const supabase = await createClient();
- const {
- data: { user },
- error: authError,
- } = await supabase.auth.getUser();
-
- if (authError || !user) {
- return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
- }
-
- const body = await request.json();
- const origin = request.headers.get('origin') ?? process.env.NEXT_PUBLIC_SITE_URL!;
-
- // Flow A: One-Time Credit Top-Up via Thai PromptPay QR or Card
- if (body.checkoutType === 'credit_pack') {
- const pack = CREDIT_PACKS[body.packId as string];
- if (!pack) {
- return NextResponse.json({ error: 'Invalid credit pack ID' }, { status: 400 });
- }
-
- const usePromptPay = body.paymentMethod === 'promptpay';
-
- const session = await getStripe().checkout.sessions.create({
- mode: 'payment',
- customer_email: user.email,
- line_items: [
- {
- quantity: 1,
- price_data: {
- currency: usePromptPay ? 'thb' : 'usd',
- unit_amount: usePromptPay ? pack.amountThbSatang : pack.amountUsd * 100,
- product_data: {
- name: pack.label,
- description: `Adds ${pack.credits} AI & Backtest Workspace Credits`,
- },
- },
- },
- ],
- metadata: {
- user_id: user.id,
- credit_pack_amount: String(pack.credits),
- amount_usd: String(pack.amountUsd),
- },
- success_url: `${origin}/builder?billing=credits_added`,
- cancel_url: `${origin}/builder?billing=cancelled`,
- });
-
- return NextResponse.json({ url: session.url });
- }
-
- // Flow B: Recurring Subscription ($9 / $29 / $49 / $99)
- if (body.checkoutType === 'subscription') {
- const priceId = body.priceId as string;
- if (!priceId) {
- return NextResponse.json({ error: 'Missing Stripe priceId' }, { status: 400 });
- }
-
- const session = await getStripe().checkout.sessions.create({
- mode: 'subscription',
- customer_email: user.email,
- line_items: [{ price: priceId, quantity: 1 }],
- metadata: { user_id: user.id },
- subscription_data: {
- metadata: { user_id: user.id },
- },
- success_url: `${origin}/builder?billing=subscribed`,
- cancel_url: `${origin}/builder?billing=cancelled`,
- });
-
- return NextResponse.json({ url: session.url });
- }
-
- return NextResponse.json({ error: 'Invalid checkoutType' }, { status: 400 });
- } catch (err) {
- const message = err instanceof Error ? err.message : 'Checkout creation failed';
- return NextResponse.json({ error: message }, { status: 500 });
- }
+const fail=(error:string,status:number)=>Response.json({error},{status});
+export async function POST(request:Request) {
+  try {
+    const db=await createClient();
+    const {data:{user}}=await db.auth.getUser();
+    if (!user) return fail("Sign in before checkout.",401);
+    if (!user.email_confirmed_at || !user.email) return fail("Confirm your email before checkout.",403);
+    if (process.env.NEXT_PUBLIC_CHECKOUT_ENABLED !== "true" || process.env.NEXT_PUBLIC_STAGE === "demo")
+      return fail("Checkout is disabled.",503);
+    const input=await request.json().catch(()=>null);
+    const item=product(input?.priceId);
+    if (!item) return fail("Unknown or unconfigured price.",400);
+    if (!process.env.PADDLE_WEBHOOK_SECRET || !process.env.PADDLE_API_KEY) return fail("Billing is not configured.",503);
+    const service=admin();
+    const {data:wallet,error}=await service.from("credit_wallets")
+      .select("subscription_tier,paddle_customer_id,paddle_subscription_id,billing_status").eq("user_id",user.id).maybeSingle();
+    if (error) return fail("Cannot confirm billing status.",503);
+    if(item.tier && wallet && (wallet.subscription_tier!=="free" ||
+      (wallet.paddle_subscription_id && wallet.billing_status!=="canceled"))) {
+      return fail("Manage your existing subscription in Plans & billing.",409);
+    }
+    // Reserve one checkout per account, then bind the provider ID before returning it.
+    const kind=item.tier?"subscription":"topup";
+    const {data:lease,error:reserve}=await service.rpc("reserve_checkout",{
+      owner_id:user.id, purchase_kind:kind, price:item.id,
+    });
+    if(reserve) return fail("Could not prepare checkout.",503);
+    if(!lease) return fail("Another checkout is pending. Finish it or try again later.",409);
+    if(lease.transaction_id) return Response.json({transactionId:lease.transaction_id});
+    const tx=await paddle<{id:string}>("/transactions",{
+      items:[{price_id:item.id,quantity:1}],collection_mode:"automatic",
+      ...(wallet?.paddle_customer_id?{customer_id:wallet.paddle_customer_id}:{}),
+    });
+    if(!/^txn_[a-z0-9]+$/.test(tx.id)) throw new Error();
+    const saved=await service.from("billing_checkouts").update({transaction_id:tx.id})
+      .eq("id",lease.id).is("transaction_id",null).select("id").single();
+    if(saved.error) throw new Error();
+    return Response.json({transactionId:tx.id});
+  } catch {return fail("Checkout unavailable. No plan change was applied.",503);}
 }

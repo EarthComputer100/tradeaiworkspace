@@ -15,7 +15,7 @@ export default function FundingReadinessLabPage() {
  const { robotName, nodes, intelligence, passport } = useBuilderStore();
 
  const riskNodeData = useMemo(
- () => (nodes.find((n) => n.type === 'riskPortfolioNode')?.data as any) || {},
+ () => (nodes.find((n) => n.type === 'riskPortfolioNode')?.data) || {},
  [nodes]
  );
 
@@ -83,11 +83,12 @@ export default function FundingReadinessLabPage() {
  </div>
 
  <div className="flex items-center gap-3">
+ <Link href="/workspace" className="text-sm text-teal-300">← Dashboard</Link>
  <Link
  href="/builder"
  className="rounded-lg border border-[#2A2F38] bg-[#181B20] px-4 py-2 text-xs font-medium text-[#CBD5E1] hover:border-[#2EBD85]/50 hover:text-white"
  >
- ← Back to Strategy Canvas
+ Visual builder
  </Link>
  </div>
  </div>

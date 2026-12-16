@@ -1,6 +1,6 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { createClient as sessionClient } from "@/utils/supabase/server";
 import {
   DEFAULT_WORKSPACE_GUARDRAILS,
   WorkspaceGuardrailsInputSchema,
@@ -9,19 +9,11 @@ import {
 } from "@/lib/supabase/workspaceGuardrails";
 
 async function getAuthedClient(req: NextRequest) {
-  const cookieStore = await cookies();
-  const accessToken =
-    req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
-    cookieStore.get("sb-access-token")?.value;
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    global: accessToken
-      ? { headers: { Authorization: `Bearer ${accessToken}` } }
-      : undefined,
-  });
+  const accessToken = req.headers.get("authorization")?.match(/^Bearer +(.+)$/i)?.[1];
+  const supabase = accessToken ? createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { global: { headers: { Authorization: `Bearer ${accessToken}` } } }
+  ) : await sessionClient();
 
   const {
     data: { user },
@@ -47,8 +39,8 @@ export async function GET(req: NextRequest) {
       guardrails: row ?? { user_id: user.id, ...DEFAULT_WORKSPACE_GUARDRAILS },
       isPersisted: Boolean(row),
     });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Unexpected error";
+  } catch {
+    const message = "Guardrail settings are temporarily unavailable.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -71,8 +63,8 @@ export async function POST(req: NextRequest) {
 
     const saved = await upsertWorkspaceGuardrails(supabase, user.id, parsed.data);
     return NextResponse.json({ guardrails: saved }, { status: 200 });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Unexpected error";
+  } catch {
+    const message = "Guardrail settings are temporarily unavailable.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

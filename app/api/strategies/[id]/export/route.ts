@@ -18,13 +18,15 @@ export async function POST(
  return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
  }
 
- const { requestedFormat } = await req.json();
+ const requestedFormat = (await req.json().catch(() => null))?.requestedFormat;
+ if (requestedFormat !== "mq5_source") return NextResponse.json({error:"INVALID_EXPORT_FORMAT"}, {status:400});
 
  // 1. Verify timestamped click-wrap legal consent
  const { data: consent } = await supabase
  .from("legal_consents")
  .select("id")
  .eq("user_id", user.id)
+ .eq("accepted_terms", true).eq("accepted_no_advice", true).eq("accepted_hypothetical_risk", true)
  .limit(1)
  .maybeSingle();
 
@@ -37,9 +39,9 @@ export async function POST(
  .single();
 
  const { data: profile } = await supabase
- .from("profiles")
+ .from("credit_wallets")
  .select("subscription_tier")
- .eq("id", user.id)
+ .eq("user_id", user.id)
  .single();
 
  if (!strategy || !profile) {

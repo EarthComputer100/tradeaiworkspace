@@ -11,10 +11,10 @@ export async function POST(req: Request) {
  return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
  }
 
- const body = await req.json();
+ const body = await req.json().catch(() => null) ?? {};
  const { acceptedTerms, acceptedNoAdvice, acceptedHypotheticalRisk } = body;
 
- if (!acceptedTerms || !acceptedNoAdvice || !acceptedHypotheticalRisk) {
+ if (acceptedTerms !== true || acceptedNoAdvice !== true || acceptedHypotheticalRisk !== true) {
  return NextResponse.json({ error: "ALL_CONSENTS_REQUIRED" }, { status: 400 });
  }
 
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
  });
 
  if (error) {
- return NextResponse.json({ error: error.message }, { status: 500 });
+ return NextResponse.json({ error: "CONSENT_SAVE_FAILED" }, { status: 500 });
  }
 
  return NextResponse.json({ accepted: true });

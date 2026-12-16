@@ -13,21 +13,18 @@ const STATUS_MESSAGES = [
 ];
 
 export function StrategyLoadingOverlay({ isLoading }: StrategyLoadingOverlayProps) {
- const [progress, setProgress] = useState(0);
+ return isLoading ? <LoadingProgress /> : null;
+}
+
+function LoadingProgress() {
+ const [progress, setProgress] = useState(8);
  const [statusIndex, setStatusIndex] = useState(0);
-
  useEffect(() => {
- if (!isLoading) {
- setProgress(0);
- setStatusIndex(0);
- return;
- }
-
  // Nasdaq-style trajectory: surge up -> slight pullback dip -> higher rally
  const milestones = [18, 34, 29, 52, 68, 63, 81, 89, 86, 94];
  let step = 0;
 
- setProgress(8);
+
 
  const interval = setInterval(() => {
  if (step < milestones.length) {
@@ -41,9 +38,9 @@ export function StrategyLoadingOverlay({ isLoading }: StrategyLoadingOverlayProp
  }, 650);
 
  return () => clearInterval(interval);
- }, [isLoading]);
+ }, []);
 
- if (!isLoading) return null;
+
 
  return (
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md">

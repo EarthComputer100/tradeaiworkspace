@@ -1,0 +1,22 @@
+//@version=6
+// TradeAI Workspace | EMA crossover | v1.0
+// Cross of the 12 and 26 EMAs. Closed bars only. Educational simulation.
+// Unverified in the native editor. Check tick size, costs and data before interpreting results.
+strategy("TradeAI - EMA crossover", overlay=true, pyramiding=0, default_qty_type=strategy.fixed, default_qty_value=1)
+stopTicks = input.int(100, "Stop distance in ticks", minval=1)
+targetTicks = input.int(200, "Target distance in ticks", minval=1)
+
+fast = ta.ema(close, 12)
+slow = ta.ema(close, 26)
+plot(fast, "Fast EMA", color.teal)
+plot(slow, "Slow EMA", color.orange)
+longSignal = ta.crossover(fast, slow)
+shortSignal = ta.crossunder(fast, slow)
+
+if barstate.isconfirmed and bar_index >= 26 and strategy.position_size == 0
+    if longSignal
+        strategy.entry("Long", strategy.long)
+        strategy.exit("Long bracket", "Long", loss=stopTicks, profit=targetTicks)
+    else if shortSignal
+        strategy.entry("Short", strategy.short)
+        strategy.exit("Short bracket", "Short", loss=stopTicks, profit=targetTicks)

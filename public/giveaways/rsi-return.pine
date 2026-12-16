@@ -1,0 +1,20 @@
+//@version=6
+// TradeAI Workspace | RSI return | v1.0
+// RSI(14) crosses back above 30 or below 70. Closed bars only. Educational simulation.
+// Unverified in the native editor. Check tick size, costs and data before interpreting results.
+strategy("TradeAI - RSI return", overlay=true, pyramiding=0, default_qty_type=strategy.fixed, default_qty_value=1)
+stopTicks = input.int(100, "Stop distance in ticks", minval=1)
+targetTicks = input.int(200, "Target distance in ticks", minval=1)
+
+osc = ta.rsi(close, 14)
+plot(osc, "RSI", display=display.data_window)
+longSignal = ta.crossover(osc, 30)
+shortSignal = ta.crossunder(osc, 70)
+
+if barstate.isconfirmed and bar_index >= 15 and strategy.position_size == 0
+    if longSignal
+        strategy.entry("Long", strategy.long)
+        strategy.exit("Long bracket", "Long", loss=stopTicks, profit=targetTicks)
+    else if shortSignal
+        strategy.entry("Short", strategy.short)
+        strategy.exit("Short bracket", "Short", loss=stopTicks, profit=targetTicks)

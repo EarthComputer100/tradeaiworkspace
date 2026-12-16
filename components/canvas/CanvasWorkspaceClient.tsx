@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { CanvasRiskSchema } from "@/lib/guards/canvasRisk";
 import { StrategyExportFlow } from "@/components/workspace/StrategyExportFlow";
 import React, { useMemo, useState } from "react";
 import {
@@ -20,29 +22,10 @@ interface CanvasWorkspaceClientProps {
 strategyId: string;
 }
 
-const TIMEFRAME_OPTIONS: Timeframe[] = ["M5", "M15", "M30", "H1", "H4", "D1"];
+const TIMEFRAME_OPTIONS: Timeframe[] = ["M1", "M5", "M15", "M30", "H1", "H4", "D1", "W1"];
 
-function computeRiskScore(params: {
-guidanceEnabled: boolean;
-riskAlertPct: number;
-activeAlertsCount: number;
-}) {
-const ddComponent = Math.min(35, Math.max(5, ((params.riskAlertPct - 1) / 14) * 35));
-const alertCushion = (3 - params.activeAlertsCount) * 5;
-const guidanceAdjustment = params.guidanceEnabled ? -15 : 18;
-
-const score = Math.round(
-Math.min(100, Math.max(5, 38 + ddComponent + alertCushion + guidanceAdjustment))
-);
-
-let band = "Moderate";
-if (score <= 30) band = "Low Risk";
-else if (score <= 55) band = "Moderate";
-else if (score <= 75) band = "Elevated";
-else band = "High Exposure";
-
-return { score, band };
-}
+const exitIds = ["node-execution", "node-exit"];
+const guardIds = ["node-risk-guardrail", "node-risk-guard"];
 
 export default function CanvasWorkspaceClient({
 strategyId,
@@ -95,29 +78,48 @@ const [slowMaPeriod, setSlowMaPeriod] = useState(50);
 const [stopLossPips, setStopLossPips] = useState(35);
 const [takeProfitPips, setTakeProfitPips] = useState(70);
 
-const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
+
 const activeAlertsCount = [alertPopup, alertPush, alertEmail].filter(Boolean).length;
 
-const riskSummary = useMemo(
-() =>
-  computeRiskScore({
-    guidanceEnabled: riskAversionEnabled,
-    riskAlertPct: drawdownAlertPct,
-    activeAlertsCount,
-  }),
-[riskAversionEnabled, drawdownAlertPct, activeAlertsCount]
-);
+const riskInputs = {
+  stopLossPips, takeProfitPips, riskAlertPct: drawdownAlertPct,
+  notifyPopup: alertPopup, notifyPush: alertPush, notifyEmail: alertEmail,
+};
+const riskCheck = CanvasRiskSchema.safeParse({ ...strategy?.risk, ...riskInputs });
+const riskIssue = riskCheck.success ? null : riskCheck.error.issues.map(issue =>
+  issue.path[0] === "stopLossPips" ? "Use a whole stop loss of 5–500 pips." :
+  issue.path[0] === "takeProfitPips" ? "Use a whole take profit of 5–1,000 pips." :
+  issue.message
+).join(" ");
+const [entrySnapshot, setEntrySnapshot] = useState("");
+const [compiledSnapshot, setCompiledSnapshot] = useState("");
+const entryKey = JSON.stringify([symbol, selectedTimeframe, maType, fastMaPeriod, slowMaPeriod]);
+const parsed = nodes.some(n => n.id === "node-context");
+const entryChanged = strategy && entryKey !== entrySnapshot;
+const syncedStrategy = strategy && { ...strategy, risk: { ...strategy.risk, ...riskInputs } };
+
+const displayNodes = nodes.map(node => {
+  const guard = guardIds.includes(node.id);
+  if (!guard && !exitIds.includes(node.id)) return node;
+  const label = guard
+    ? `ADX guard ${riskAversionEnabled ? "ON" : "OFF"} · ${drawdownAlertPct}% drawdown alert only`
+    : `SL ${stopLossPips} pips · TP ${takeProfitPips} pips · ${activeAlertsCount} MT5 alerts`;
+  return { ...node, data: { ...node.data, label }, style: guard ? {
+    ...node.style, color: riskAversionEnabled ? "#6ee7b7" : "#fcd34d",
+    background: riskAversionEnabled ? "#022c22" : "#451a03",
+    border: riskAversionEnabled ? "1px solid #059669" : "1px solid #d97706",
+  } : node.style };
+});
+const selectedNode = displayNodes.find(n => n.id === selectedNodeId);
 
 const checklistItems = useMemo(() => {
-const hasTimeframeNode =
-  nodes.some((n) => n.id === "node-timeframe") || Boolean(strategy?.timeframe);
-const hasEntryNode =
-  nodes.some((n) => n.id === "node-ma-cross" || n.type === "condition") ||
-  Boolean(strategy?.entryLong?.length);
-const hasRiskExitNode =
-  nodes.some((n) => n.id === "node-execution") ||
-  Boolean(strategy?.risk?.stopLossPips && strategy?.risk?.takeProfitPips);
-const hasGuardrailNode = nodes.some((n) => n.id === "node-risk-guardrail");
+const hasTimeframeNode = nodes.some(n => ["node-timeframe", "node-context"].includes(n.id));
+const hasEntryNode = parsed
+  ? nodes.filter(n => n.id.startsWith("node-entry-")).length ===
+    (strategy?.entryLong.length ?? 0) + (strategy?.entryShort.length ?? 0) && canCompileCode
+  : nodes.some(n => n.id === "node-ma-cross");
+const hasRiskExitNode = riskCheck.success && nodes.some(n => exitIds.includes(n.id));
+const hasGuardrailNode = nodes.some(n => guardIds.includes(n.id));
 
 return [
   {
@@ -128,7 +130,7 @@ return [
   },
   {
     id: "entry",
-    label: `MA Crossover Entry Node (${maType} ${fastMaPeriod}/${slowMaPeriod})`,
+    label: parsed ? "Parsed entry rules" : `MA Crossover Entry Node (${maType} ${fastMaPeriod}/${slowMaPeriod})`,
     done: hasEntryNode,
     help: "Set Fast and Slow MA periods and click Display on Canvas, or parse a prompt containing entry conditions.",
   },
@@ -140,13 +142,13 @@ return [
   },
   {
     id: "guardrail",
-    label: "TradeaiWorkSpace Volatility Guard Node",
+    label: riskAversionEnabled ? "ADX guard enabled" : "ADX guard bypassed",
     done: hasGuardrailNode,
     help: "Click Display on Canvas or Parse Strategy Rules to place the TradeaiWorkSpace Risk Guard node on the canvas.",
   },
 ];
 }, [
-nodes,
+nodes, parsed, canCompileCode, riskCheck.success, riskAversionEnabled,
 strategy,
 selectedTimeframe,
 maType,
@@ -158,6 +160,7 @@ takeProfitPips,
 
 const missingCount = checklistItems.filter((item) => !item.done).length;
 
+const ready = canCompileCode && !entryChanged && missingCount === 0 && !loading;
 const isPairNodeConnected = useMemo(
   () => edges.some((e) => e.source === "node-multi-pair" || e.target === "node-multi-pair"),
   [edges]
@@ -222,6 +225,8 @@ const advancedConfig = useMemo(
   ]
 );
 
+const compileKey = JSON.stringify([syncedStrategy, riskAversionEnabled, entryKey, advancedConfig]);
+
 function togglePresetPair(pair: string) {
   const clean = pair.trim().toUpperCase();
   if (!clean) return;
@@ -262,10 +267,13 @@ function handleRemoveStrategyVar(id: string) {
 }
 
 function handleDisplayOnCanvas() {
-const safeFast = Math.min(fastMaPeriod, slowMaPeriod - 1);
-const safeSlow = Math.max(slowMaPeriod, safeFast + 1);
-if (safeFast !== fastMaPeriod) setFastMaPeriod(safeFast);
-if (safeSlow !== slowMaPeriod) setSlowMaPeriod(safeSlow);
+if (riskIssue || !symbol.trim() || fastMaPeriod >= slowMaPeriod) {
+  setError(riskIssue || "Enter a symbol and set the fast period below the slow period.");
+  return;
+}
+const safeFast = fastMaPeriod;
+const safeSlow = slowMaPeriod;
+setEntrySnapshot(entryKey);
 
 const builtNodes: Node[] = [
   {
@@ -479,6 +487,7 @@ try {
     body: JSON.stringify({
       strategyId,
       prompt,
+      drawdownAlertPct,
       riskAversionEnabled,
     }),
   });
@@ -489,7 +498,17 @@ try {
   }
 
   const nextNodes: Node[] = data.nodes || [];
-  setStrategy(data.strategy);
+  const next: ParsedStrategy = data.strategy;
+  setSymbol(next.symbol);
+  setSelectedTimeframe(next.timeframe);
+  setEntrySnapshot(JSON.stringify([next.symbol, next.timeframe, maType, fastMaPeriod, slowMaPeriod]));
+  setStopLossPips(next.risk.stopLossPips);
+  setTakeProfitPips(next.risk.takeProfitPips);
+  setDrawdownAlertPct(next.risk.riskAlertPct);
+  setAlertPopup(next.risk.notifyPopup ?? true);
+  setAlertPush(next.risk.notifyPush);
+  setAlertEmail(next.risk.notifyEmail);
+  setStrategy(next);
   setNodes(nextNodes);
   setEdges(data.edges || []);
   setSelectedNodeId(nextNodes[0]?.id ?? null);
@@ -503,28 +522,20 @@ try {
 }
 
 async function handleExportCode() {
-if (!strategy || !canCompileCode) return;
+if (!syncedStrategy || !ready) return;
+if (!riskAversionEnabled && !window.confirm("ADX Risk Guard is off. Compile without filtering new entries by trend strength?")) return;
 
 setExporting(true);
 setError(null);
 
 try {
-  const syncedStrategy: ParsedStrategy = {
-    ...strategy,
-    risk: {
-      ...strategy.risk,
-      riskAlertPct: drawdownAlertPct,
-      notifyPush: alertPush,
-      notifyEmail: alertEmail,
-    },
-  };
-
   const res = await fetch("/api/export-strategy", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       strategyId,
       strategy: syncedStrategy,
+      advancedConfig,
       riskAversionEnabled,
     }),
   });
@@ -534,6 +545,7 @@ try {
     throw new Error(data.error || "Failed to compile strategy");
   }
 
+  setCompiledSnapshot(compileKey);
   setMql5Code(data.mql5Code || "");
   setPineCode(data.pineCode || "");
 } catch (err: unknown) {
@@ -555,14 +567,14 @@ setNodes((prev) =>
 }
 
 async function handleCopyActiveCode() {
-const snippet = activeTab === "mql5" ? mql5Code : pineCode;
+const snippet = activeSnippet;
 if (!snippet) return;
 await navigator.clipboard.writeText(snippet);
 setCopiedCode(true);
 setTimeout(() => setCopiedCode(false), 1500);
 }
 
-const activeSnippet = activeTab === "mql5" ? mql5Code : pineCode;
+const activeSnippet = ready && compiledSnapshot === compileKey ? (activeTab === "mql5" ? mql5Code : pineCode) : "";
 
 return (
 <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6 relative">
@@ -571,26 +583,27 @@ return (
   <div className="mx-auto max-w-7xl space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
       <div>
+        <Link href="/workspace" className="text-sm text-teal-300 hover:underline">← Dashboard</Link>
         <h1 className="text-2xl font-bold tracking-tight">
           TradeaiWorkSpace Strategy Canvas
         </h1>
-        <p className="text-sm text-slate-400">Workspace ID: {strategyId}</p>
+        <p className="text-sm text-slate-400">{strategyId === "new" ? "Unsaved draft · Copy generated code before leaving" : `Workspace ID: ${strategyId}`}</p>
       </div>
       {strategy && (
         <div className="flex items-center gap-3">
           <span
             className={
-              canCompileCode
+              ready
                 ? "px-2.5 py-1 rounded text-xs font-semibold bg-emerald-950 text-emerald-400 border border-emerald-800"
                 : "px-2.5 py-1 rounded text-xs font-semibold bg-amber-950 text-amber-400 border border-amber-800"
             }
           >
-            {readinessStatus}
+            {ready ? (riskAversionEnabled ? readinessStatus : "GUARD OFF") : "REVIEW SETTINGS"}
           </span>
           <button
             type="button"
             onClick={handleExportCode}
-            disabled={exporting || !canCompileCode}
+            disabled={exporting || !ready}
             className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed font-medium text-sm"
           >
             {exporting ? "Compiling..." : "Compile MQL5 & Pine Script v6"}
@@ -598,6 +611,9 @@ return (
         </div>
       )}
     </header>
+    {entryChanged && <p role="status" className="text-sm text-amber-300">Entry settings changed. Display the crossover on the Canvas or parse your rules again before compiling.</p>}
+    {riskIssue && <p role="alert" className="text-sm text-rose-300">{riskIssue}</p>}
+    {!riskAversionEnabled && <p role="status" className="text-sm text-amber-300">Risk Guard is off. New entries skip the ADX filter. Drawdown alerts remain active.</p>}
 
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_390px] gap-5 items-start">
       <div className="space-y-5 min-w-0">
@@ -605,6 +621,7 @@ return (
           <label className="block text-sm font-medium text-slate-300">
             Describe your trading rules, indicators, or paste strategy notes
           </label>
+          <p className="text-sm text-slate-300">Parsing uses 5 credits when the response contains entry rules. Drafts without entries are free.</p>
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -630,7 +647,7 @@ return (
         <div className="h-[460px] w-full rounded-lg border border-slate-800 bg-slate-900 overflow-hidden">
           {nodes.length > 0 ? (
             <ReactFlow
-              nodes={nodes}
+              nodes={displayNodes}
               edges={edges}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
@@ -720,22 +737,12 @@ return (
                 Non-Custodial
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-slate-300">
-              Monitors <strong>{symbol}</strong> on the{" "}
-              <strong>{selectedTimeframe}</strong> timeframe. Enters{" "}
-              <strong>Long</strong> when{" "}
-              <strong>
-                {maType}({fastMaPeriod})
-              </strong>{" "}
-              crosses above{" "}
-              <strong>
-                {maType}({slowMaPeriod})
-              </strong>
-              , and <strong>Short</strong> on the reverse crossover, with{" "}
-              <strong>{stopLossPips} pips SL</strong> and{" "}
-              <strong>{takeProfitPips} pips TP</strong>.{" "}
+            <div className="text-xs leading-relaxed text-slate-300">
+              {parsed ? `Uses parsed entry rules for ${strategy?.symbol} on ${strategy?.timeframe}.`
+                : `Trades the ${maType} ${fastMaPeriod}/${slowMaPeriod} crossover on ${symbol} (${selectedTimeframe}).`}{" "}
+              <strong>{stopLossPips} pips SL · {takeProfitPips} pips TP.</strong>{" "}
               {riskAversionEnabled
-                ? "TradeaiWorkSpace Risk Guard is ON to screen unfavorable market volatility before clearing entries."
+                ? "New entries require ADX(7) above 35 on H4 and above 50 on H1."
                 : "TradeaiWorkSpace Risk Guard is OFF (unfiltered custom signal execution)."}{" "}
               Triggers <strong>{activeAlertsCount} alert channel(s)</strong> if drawdown reaches{" "}
               <strong>{drawdownAlertPct}%</strong> (informational alert only; open positions are never force-closed).
@@ -759,7 +766,7 @@ return (
                   </div>
                 </div>
                 <p className="text-[10px] leading-snug text-slate-400">
-                  Function: Defines target symbols ({selectedPairs.length} selected) for multi-pair strategy export. Connect to wire into active config.
+                  Connected pairs appear in source comments. Execution uses the chart symbol.
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {["XAUUSD", "GBPUSD", "USDJPY", "EURUSD", "US30"].map((pair) => {
@@ -939,7 +946,7 @@ return (
                   </div>
                 </div>
                 <p className="text-[10px] leading-snug text-slate-400">
-                  Function: Reusable strategy parameters ({strategyVars.length} defined). Connect to include in exported code.
+                  Connected variables appear as source comments. They do not change position sizing.
                 </p>
                 <div className="space-y-1">
                   {strategyVars.map((v) => (
@@ -1014,7 +1021,7 @@ return (
               </button>
             </div>
           )}
-            </p>
+            </div>
           </div>
         </div>
       </div>
@@ -1047,7 +1054,7 @@ return (
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
-                Standalone market volatility &amp; regime protection node. Turn ON to screen choppy/extreme regimes, or OFF to run unfiltered.
+                Uses closed H4 and H1 bars to check trend strength before new entries. Exits remain active.
               </p>
             </div>
 
@@ -1080,7 +1087,7 @@ return (
               type="range"
               min={1}
               max={15}
-              step={1}
+              step={0.5}
               value={drawdownAlertPct}
               onChange={(e) => setDrawdownAlertPct(Number(e.target.value))}
               className="w-full accent-emerald-500 cursor-pointer"
@@ -1094,7 +1101,7 @@ return (
 
           <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-300 font-medium">3 Guardrail Alerts</span>
+              <span className="text-slate-300 font-medium">MT5 drawdown alerts</span>
               <span className="font-mono text-[10px] text-slate-400">
                 {activeAlertsCount}/3 Enabled
               </span>
@@ -1118,7 +1125,7 @@ return (
               />
             </label>
             <label className="flex items-center justify-between rounded bg-slate-900 px-2.5 py-1.5 cursor-pointer">
-              <span className="text-slate-300">3. Email Drawdown &amp; Pre-TP Alert</span>
+              <span className="text-slate-300">3. Email drawdown alert</span>
               <input
                 type="checkbox"
                 checked={alertEmail}
@@ -1130,23 +1137,11 @@ return (
 
           <div className="rounded border border-slate-800 bg-slate-900/80 p-2 space-y-1">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400">Exposure Score</span>
-              <span className="font-semibold text-slate-100">
-                {riskSummary.score}/100 ({riskSummary.band})
-              </span>
+              <span className="text-slate-400">Planned reward per unit risk</span>
+              <strong className="text-slate-100">{riskIssue ? "—" : (takeProfitPips / stopLossPips).toFixed(2) + "R"}</strong>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-              <div
-                className={`h-full transition-all ${
-                  riskSummary.score <= 30
-                    ? "bg-emerald-500"
-                    : riskSummary.score <= 55
-                    ? "bg-amber-400"
-                    : "bg-rose-500"
-                }`}
-                style={{ width: `${riskSummary.score}%` }}
-              />
-            </div>
+            <p className="text-[11px] text-slate-400">Target distance divided by stop distance, before costs. Account loss depends on size and pip value. Set up TradingView alerts separately.</p>
+            {riskIssue && <p className="text-rose-300">{riskIssue}</p>}
           </div>
         </div>
 
@@ -1456,6 +1451,7 @@ return (
                 Node Label
                 <input
                   type="text"
+                  readOnly={guardIds.includes(selectedNode.id) || exitIds.includes(selectedNode.id)}
                   value={String((selectedNode.data as Record<string, unknown>)?.label ?? "")}
                   onChange={(e) => handleSelectedNodeLabelChange(e.target.value)}
                   className="mt-1 w-full rounded border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
@@ -1517,7 +1513,7 @@ return (
             </div>
           ) : (
             <p className="text-[11px] text-slate-400">
-              {canCompileCode
+              {ready
                 ? 'Click "Compile MQL5 & Pine Script v6" in the top bar to generate source code.'
                 : 'Click "Display on Canvas" or parse a strategy to unlock compilation.'}
             </p>
@@ -1526,7 +1522,9 @@ return (
 
         <div className="pt-3 border-t border-slate-800">
           <StrategyExportFlow
-            nodes={nodes}
+            canvasDrawdown={drawdownAlertPct}
+            onCanvasDrawdownChange={setDrawdownAlertPct}
+            nodes={displayNodes}
             edges={edges}
             onGraphPatched={(patchedNodes: typeof nodes, patchedEdges: typeof edges) => {
               setNodes(patchedNodes);

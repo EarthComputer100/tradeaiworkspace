@@ -1,0 +1,77 @@
+.shell{display:flex;min-height:100vh;background:#f4f7f9;color:#122639;font:14px/1.5 var(--font-geist-sans),Arial,sans-serif}
+.shell :where(a){color:inherit}
+.shell :is(a,button){cursor:pointer;text-decoration:none;transition:background .15s,color .15s}
+.shell :focus-visible{outline:3px solid #14b8a6;outline-offset:2px}
+.shell :is(button,a,h2,label,header),.brand,.account>div,.title,.tools dl div{display:flex;align-items:center;gap:10px}
+.shell svg{flex:none}
+.rail,.drawer{width:242px;background:#0b1a29;color:#c3d0df;padding:25px 17px;flex:none}
+.rail,.drawer[open]{display:flex;flex-direction:column}
+.drawer{position:fixed;margin:0;border:0;height:100dvh;max-height:none;width:min(310px,95vw)}
+.drawer::backdrop{background:#06192799}
+.drawer>button{position:absolute;right:13px;top:27px}
+.brand{color:white;font-size:18px;font-weight:700;letter-spacing:-.7px;padding-left:8px;gap:7px}
+.brand span{font-weight:400;color:#b7cbdb;margin-left:-3px}
+.brand svg,.rail a[aria-current] svg,.drawer a[aria-current] svg{color:#66efc6}
+.shell nav h2,.hero small{font-size:10px;letter-spacing:1.65px;font-weight:700;text-transform:uppercase}
+.shell nav h2{color:#8ca1b5;margin:32px 13px 10px}
+.shell nav a,.account button{padding:11px 13px;border-radius:8px;font-weight:500;gap:12px;margin:3px 0}
+.shell nav a:hover,.account button:hover{color:white;background:#1b3043}
+.shell nav a[aria-current]{background:#12413f;color:#9afadd}
+.account{margin-top:auto;padding-top:32px;font-size:13px}
+.account>div{border-top:1px solid #283849;padding:18px 7px 5px}
+.account span,.row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account b{border-radius:50%;background:#224358;color:#a3ffef;width:32px;line-height:32px;text-align:center;flex:none}
+.main{flex:1;min-width:0}
+.main header{background:white;border-bottom:1px solid #dfe6eb;padding:20px 4.5%}
+.main header button{display:none}
+.main h1{font-size:23px;font-weight:650;letter-spacing:-.8px}
+.main header a{margin-left:auto;background:#edf7f5;color:#116658;font-weight:600;font-size:13px;padding:7px 12px;border-radius:20px;gap:5px}
+.content{width:91%;max-width:1250px;margin:32px auto 48px}
+.hero{border-radius:18px;background:radial-gradient(ellipse at top right,#125053,transparent 65%),#0d2334;position:relative;overflow:hidden;color:white}
+.hero>div{position:relative;padding:32px 36px;max-width:62%}
+.art{position:absolute;height:100%;width:41%;right:0;top:0}
+.hero small{color:#74eac8}
+.hero h2{font-size:clamp(24px,2.45vw,36px);line-height:1.16;letter-spacing:-1.2px;margin:10px 0;font-weight:640}
+.hero p{color:#c1d4df;max-width:430px}
+.hero a{background:#7bf5cc;color:#092b32;width:fit-content;font-weight:650;margin-top:23px;padding:12px 18px;border-radius:9px}
+.hero a:hover{background:#adffe6}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:22px;align-items:start;margin-top:24px}
+.panel{background:white;border:1px solid #dee6ec;border-radius:16px;overflow:hidden;box-shadow:0 3px 8px #1b355004;scroll-margin-top:18px}
+.panel h2{font-size:17px;font-weight:650;letter-spacing:-.45px}
+.title{padding:21px 23px;justify-content:space-between;flex-wrap:wrap}
+.title span{font-size:12px;background:#eff3f6;color:#556576;border-radius:8px;padding:2px 8px}
+.title label{font-size:13px;color:#627181;border:1px solid #dbe3e9;border-radius:8px;padding:8px 10px}
+.title label:focus-within{outline:2px solid #0d9488}
+.title input{width:139px;outline:none!important;color:#122639}
+.row,.empty,.more{border-top:1px solid #edf0f3}
+.shell .row{gap:14px;padding:17px 22px}
+.row:hover,.more:hover{background:#f5faf9}
+.row>span{background:#e9f6f5;color:#117b71;padding:10px;border-radius:10px}
+.row>div{min-width:0;flex:1}
+.row strong{font-weight:600;font-size:15px}
+.row small{font-size:12px;color:#667789}
+.row em{display:flex;gap:5px;align-items:center;font-weight:500;font-size:12px;font-style:normal;background:#eff3f7;color:#4a5b72;border-radius:20px;padding:4px 10px}
+.row em[data-stage=Compiled]{background:#e3faf0;color:#076646}
+.row em[data-stage="Risk review"]{color:#924705;background:#fff4de}
+.row>svg,.tools a svg:last-child{color:#8495a5;margin-left:auto}
+.empty{text-align:center;padding:58px 24px}
+.empty>svg{margin:auto;color:#108270}
+.empty h3{margin:15px auto 6px;font-size:18px;font-weight:600}
+.empty p{color:#536779;max-width:320px;margin:auto}
+.empty :is(button,a),.more{margin:20px auto 0;color:#087669;font-weight:600;width:fit-content}
+.shell .more{margin:0;width:100%;justify-content:center;padding:16px}
+.tools{display:grid;gap:20px}
+.tools section{padding:21px}
+.tools svg{color:#087d70}
+.tools dl{margin:12px 0}
+.tools dl div{justify-content:space-between;padding:8px 0;color:#526477;font-size:13px}
+.tools dd{font-weight:650;font-size:16px;color:#102c3a}
+.tools p{font-size:12px;color:#596b79;border-top:1px solid #e7ecf0;padding-top:13px}
+.tools a{font-size:13px;font-weight:520;padding:11px 0}
+.tools a:hover{color:#087669}
+.tools h2+a{margin-top:10px}
+.tools a:last-child{padding-bottom:0}
+@media(max-width:1100px){.grid{grid-template-columns:minmax(0,1fr) 245px;gap:15px}.rail{width:220px;padding-inline:10px}.content{width:94%}.hero>div{padding:26px}.shell .row{gap:10px;padding-inline:15px}}
+@media(max-width:930px){.rail{display:none}.main header button{display:flex;padding:6px}.main header{padding:15px 3%}}
+@media(max-width:740px){.grid{display:block}.tools{margin-top:16px;grid-template-columns:1fr 1fr;gap:14px}.content{margin-top:18px;width:92%}.main h1{font-size:20px}.hero>div{max-width:72%;padding:23px}.art{right:-8%;width:42%}.title{padding:16px}.title label,.title input{width:100%}}
+@media(max-width:535px){.hero>div{max-width:none;padding:24px 20px}.hero p{font-size:13px;max-width:88%;margin-right:auto}.hero h2{max-width:295px}.art{width:155px;right:-8px;top:auto;bottom:5px;height:80px}.tools{grid-template-columns:1fr}.row>span{display:none}.shell .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}.row em{grid-row:2;width:fit-content;font-size:11px}.row>svg{grid-row:1/3;grid-column:2}.hero a{font-size:13px;padding:11px 13px}.main header a{font-size:12px}}

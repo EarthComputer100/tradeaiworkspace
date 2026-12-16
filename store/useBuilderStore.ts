@@ -1,17 +1,7 @@
 import { create } from 'zustand';
-import { useWorkspaceStore } from '@/store/useWorkspaceStore';
-import type { Node, Edge, Connection, OnNodesChange, OnEdgesChange, OnConnect } from '@xyflow/react';
-const applyNodeChanges = (changes: any, nodes: Node[]): Node[] => {
-  if (!changes) return nodes;
-  if (typeof changes.apply === 'function') return changes.apply(nodes);
-  return nodes;
-};
-const applyEdgeChanges = (changes: any, edges: Edge[]): Edge[] => {
-  if (!changes) return edges;
-  if (typeof changes.apply === 'function') return changes.apply(edges);
-  return edges;
-};
-const addEdge = (params: any, edges: Edge[]): Edge[] => [...edges, { id: `e_${Date.now()}`, ...params }];
+
+import type { Node, Edge, OnNodesChange, OnEdgesChange, OnConnect } from '@xyflow/react';
+import { addEdge } from '@xyflow/react';
 import type {
   ExperienceLevel,
   ValidationStageState,
@@ -19,7 +9,7 @@ import type {
 } from '@/types/builder-v2';
 import { compileStrategyGraph, type StrategyIntelligenceReport } from '@/lib/compiler/generate-code';
 import { SUBSCRIPTION_TIERS, type SubscriptionTierId } from '@/lib/billing/tier-gating';
-import { generatePassportId, type StrategyPassportRecord, type VerifiedMt5Metrics } from '@/lib/passport/mt5-report-parser';
+import { type StrategyPassportRecord, type VerifiedMt5Metrics } from '@/lib/passport/mt5-report-parser';
 import type { StrategyTemplate } from '@/lib/templates/starter-strategies';
 
 interface BuilderState {
@@ -62,7 +52,7 @@ interface BuilderState {
   updateNodeData: (nodeId: string, partialData: Record<string, unknown>) => void;
 
   loadTemplate: (template: StrategyTemplate) => void;
-  runLiveVerification: () => void;
+  runLiveVerification: (keepReport?: boolean) => void;
   attachVerifiedMt5Report: (metrics: VerifiedMt5Metrics) => void;
   clearVerifiedMt5Report: () => void;
 }
@@ -70,10 +60,10 @@ interface BuilderState {
 export const useBuilderStore = create<BuilderState>()((set, get) => ({
   strategyId: null,
   robotName: 'MyFirstBot_v1',
-  canvasActive: true,
+  canvasActive: false,
   experienceLevel: 'beginner',
   snapToGrid: true,
-  creditsBalance: 25,
+  creditsBalance: 0,
   subscriptionTier: 'free',
   exportsUsedThisMonth: 0,
 
@@ -137,7 +127,7 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
 
   setRobotName: (robotName) => {
     set({ robotName });
-    get().runLiveVerification();
+    get().runLiveVerification(true);
   },
 
   setExperienceLevel: (experienceLevel) => set({ experienceLevel }),
@@ -152,10 +142,13 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
     get().runLiveVerification();
   },
 
-  onNodesChange: (changes) => { set((s) => ({ nodes: applyNodeChanges(changes, s.nodes) })); const list = Array.isArray(changes) ? changes : [changes]; if (list.some((c: any) => c?.type === 'remove' || c?.type === 'add')) { get().runLiveVerification(); } },
+  onNodesChange: (changes) => {
+    set((s) => ({nodes: changes.applyTo(s.nodes)}));
+    get().runLiveVerification();
+  },
 
   onEdgesChange: (changes) => {
-    set((s) => ({ edges: applyEdgeChanges(changes, s.edges) }));
+    set((s) => ({ edges: changes.applyTo(s.edges) }));
     get().runLiveVerification();
   },
 
@@ -191,6 +184,7 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
 
   clearVerifiedMt5Report: () => {
     set((s) => ({
+      validation: { ...s.validation, backtestCompleted: false },
       passport: {
         ...s.passport,
         evidenceStatus: 'Unavailable',
@@ -200,6 +194,7 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
   },
   loadTemplate: (template) => {
     set({
+      strategyId: null,
       robotName: template.name.replace(/\s+/g, '_'),
       experienceLevel: template.difficulty,
       nodes: template.nodes,
@@ -209,15 +204,16 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
     get().runLiveVerification();
   },
 
-  runLiveVerification: () => {
+  runLiveVerification: (keepReport = false) => {
     const { robotName, nodes, edges, exportTarget } = get();
     const result = compileStrategyGraph(robotName, nodes, edges, exportTarget);
 
     set({
+      passport: keepReport ? get().passport : useBuilderStore.getInitialState().passport,
       canvasActive: result.validation.logicPassed && result.validation.riskPolicyPassed,
       plainEnglishSummary: result.plainEnglishSummary,
       intelligence: result.intelligence,
-      validation: result.validation,
+      validation: {...result.validation, backtestCompleted: keepReport && !!get().passport.mt5Metrics},
       compileErrors: result.errors,
       compileAdvisories: result.advisories,
       generatedCode: result.code,
@@ -226,18 +222,6 @@ export const useBuilderStore = create<BuilderState>()((set, get) => ({
 }));
 
 // Selector helper for the active Risk & Portfolio node
-const DEFAULT_RISK_NODE = {
-  id: 'default-risk',
-  type: 'riskPortfolioNode',
-  position: { x: 1100, y: 140 },
-  data: {
-    label: 'Drawdown Alert (5%)',
-    drawdownAlertPct: 5,
-    drawdownAction: 'alert_only' as const,
-    userOptInAutoClose: false,
-  },
-};
-
 export const selectRiskNode = (s: BuilderState): { id: string; data: RiskPortfolioNodeData } | null => {
   const found = s.nodes.find((n) => n.type === 'riskPortfolioNode');
   if (!found) return null;

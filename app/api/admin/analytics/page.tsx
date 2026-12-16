@@ -1,8 +1,8 @@
 import React, { Suspense } from 'react';
-import { createClient } from '@/utils/supabase/server';
+import { requireAdmin } from '@/lib/auth/requireAdmin';
 
 async function AnalyticsContent() {
- const supabase = await createClient();
+ const supabase = await requireAdmin();
  const { data: rows } = await supabase
  .from('managerial_unit_economics')
  .select('*')
@@ -29,12 +29,12 @@ async function AnalyticsContent() {
  </td>
  </tr>
  ) : (
- (rows ?? []).map((r: any, idx: number) => (
+ (rows ?? []).map((r: Record<string, unknown>, idx: number) => (
  <tr key={idx}>
  <td className="px-4 py-2.5">{String(r.day ?? '').slice(0, 10)}</td>
- <td className="px-4 py-2.5">{r.total_events ?? 0}</td>
- <td className="px-4 py-2.5 text-emerald-400">{r.credits_topped_up ?? 0}</td>
- <td className="px-4 py-2.5 text-cyan-300">{r.credits_consumed ?? 0}</td>
+ <td className="px-4 py-2.5">{Number(r.total_events ?? 0)}</td>
+ <td className="px-4 py-2.5 text-emerald-400">{Number(r.credits_topped_up ?? 0)}</td>
+ <td className="px-4 py-2.5 text-cyan-300">{Number(r.credits_consumed ?? 0)}</td>
  <td className="px-4 py-2.5">${Number(r.total_estimated_compute_usd ?? 0).toFixed(4)}</td>
  </tr>
  ))

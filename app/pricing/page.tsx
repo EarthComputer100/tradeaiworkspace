@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { createBrowserClient } from "@supabase/ssr";
+import { createClient } from "@/lib/supabase/client";
 import { PaddleCheckoutButton } from "@/components/PaddleCheckoutButton";
-import { PreFlightRiskTrigger } from "@/components/PreFlightRiskModal";
+
 const PLANS = [
  {
  name: "Free",
@@ -16,7 +16,7 @@ const PLANS = [
  "Visual React Flow Logic Builder",
  "Plain-English logic summary preview",
  "15 one-time starter workspace credits",
- "Up to 2 active workspace projects",
+ "1 visual builder download per month after sign-in",
  ],
  },
  {
@@ -28,8 +28,8 @@ const PLANS = [
  features: [
  "Everything in Free",
  "120 monthly workspace credits",
- "Up to 10 active workspace projects",
- "Deterministic .mq5 & .pine code exports",
+ "10 visual builder downloads per month",
+ "Canvas source previews and Pine Script exports",
  "1%–15% informational alert threshold config",
  ],
  },
@@ -43,9 +43,9 @@ const PLANS = [
  features: [
  "Everything in Starter",
  "450 monthly workspace credits",
- "Up to 50 active workspace projects",
- "Strategy Reader (URLs, transcripts, & PDF parsing)",
- "Priority compilation & version history",
+ "Unlimited visual builder downloads",
+ "Strategy Reader for pasted transcripts and PDF text",
+ "Saved strategy revisions",
  ],
  },
  {
@@ -53,12 +53,12 @@ const PLANS = [
  price: "$99",
  period: "/month",
  description: "High-volume workspace compute for intensive code generation workflows.",
- priceId: process.env.NEXT_PUBLIC_PADDLE_PRICE_ENTERPRISE,
+ priceId: process.env.NEXT_PUBLIC_PADDLE_PRICE_ENTERPRISE ?? process.env.NEXT_PUBLIC_PADDLE_PRICE_ADVANCED,
  features: [
  "Everything in Pro",
  "1,800 monthly workspace credits",
- "Unlimited active workspace projects",
- "Full Strategy Reader & bulk exports",
+ "Editable preset MQ5 source",
+ "Advanced multi-asset presets",
  "Priority email engineering support",
  ],
  },
@@ -95,10 +95,7 @@ export default function PricingPage() {
  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
 
  useEffect(() => {
- const supabase = createBrowserClient(
- process.env.NEXT_PUBLIC_SUPABASE_URL!,
- process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
- );
+ const supabase = createClient();
  supabase.auth.getUser().then(({ data }) => {
  if (data.user) {
  setUser({ id: data.user.id, email: data.user.email });
@@ -109,6 +106,10 @@ export default function PricingPage() {
  return (
  <main className="min-h-screen bg-slate-950 px-6 py-10 text-slate-100">
  <div className="mx-auto max-w-6xl">
+ <div className="mb-6 flex justify-between text-sm text-teal-300">
+ <Link href="/workspace">← Dashboard</Link>
+ {user && <Link href="/workspace/billing">Manage billing &amp; referrals →</Link>}
+ </div>
  <div className="mb-8 text-center">
  <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
  Simple, Transparent Software Pricing
@@ -173,13 +174,12 @@ export default function PricingPage() {
  disabled
  className="w-full rounded-lg bg-slate-800 px-3 py-2 text-xs font-medium text-slate-500"
  >
- Price ID Not Configured
+ Checkout unavailable
  </button>
  ) : user && user.email ? (
  <PaddleCheckoutButton
  priceId={pack.priceId}
  label={`Buy ${pack.name}`}
- userId={user.id}
  userEmail={user.email}
  />
  ) : (
@@ -249,13 +249,12 @@ export default function PricingPage() {
  disabled
  className="w-full rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-500"
  >
- Price ID Not Configured
+ Checkout unavailable
  </button>
  ) : user && user.email ? (
  <PaddleCheckoutButton
  priceId={plan.priceId}
  label={`Subscribe to ${plan.name}`}
- userId={user.id}
  userEmail={user.email}
  />
  ) : (

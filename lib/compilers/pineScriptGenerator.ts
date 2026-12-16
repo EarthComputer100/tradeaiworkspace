@@ -113,18 +113,18 @@ var bool ddAlertSent = false
 
 currentEquity = strategy.equity
 if currentEquity > peakEquity
- peakEquity := currentEquity
- ddAlertSent := false
+    peakEquity := currentEquity
+    ddAlertSent := false
 
 clampedDdLimit = math.min(15.0, math.max(1.0, inpDrawdownAlert))
 drawdownPct = peakEquity > 0 ? ((peakEquity - currentEquity) / peakEquity) * 100.0 : 0.0
 
 if drawdownPct >= clampedDdLimit
- if not ddAlertSent
- alert("TradeaiWorkSpace Alert [" + syminfo.ticker + "]: Equity drawdown reached " + str.tostring(drawdownPct, "#.##") + "% (Threshold: " + str.tostring(clampedDdLimit, "#.##") + "%).", alert.freq_once_per_bar)
- ddAlertSent := true
- if inpAutoCloseOnDd and strategy.position_size != 0
- strategy.close_all(comment="Drawdown Guardrail Auto-Close")
+    if not ddAlertSent
+        alert("TradeaiWorkSpace Alert [" + syminfo.ticker + "]: Equity drawdown reached " + str.tostring(drawdownPct, "#.##") + "% (Threshold: " + str.tostring(clampedDdLimit, "#.##") + "%).", alert.freq_once_per_bar)
+        ddAlertSent := true
+    if inpAutoCloseOnDd and strategy.position_size != 0
+        strategy.close_all(comment="Drawdown Guardrail Auto-Close")
 
 // --- 7. Entry & Ticket-Level Position Management ---
 longSignal = ta.crossover(fastEma, slowEma) and mtfBull and not inRollover and drawdownPct < clampedDdLimit
@@ -134,50 +134,50 @@ var float entryAtr = na
 var bool partialDone = false
 
 if strategy.position_size == 0
- partialDone := false
+    partialDone := false
 
 if longSignal and strategy.position_size == 0
- entryAtr := atrVal
- strategy.entry("TWS_Long", strategy.long)
+    entryAtr := atrVal
+    strategy.entry("TWS_Long", strategy.long)
 
 if shortSignal and strategy.position_size == 0
- entryAtr := atrVal
- strategy.entry("TWS_Short", strategy.short)
+    entryAtr := atrVal
+    strategy.entry("TWS_Short", strategy.short)
 
 // Manage Long Position: Break Even, Partial Close, SL/TP & Max Holding Time
 if strategy.position_size > 0
- entryPrice = strategy.opentrades.entry_price(0)
- barsHeld = bar_index - strategy.opentrades.entry_bar_index(0)
- atrRef = nz(entryAtr, atrVal)
- beTrigger = entryPrice + (atrRef * inpBeAtrMult)
+    entryPrice = strategy.opentrades.entry_price(0)
+    barsHeld = bar_index - strategy.opentrades.entry_bar_index(0)
+    atrRef = nz(entryAtr, atrVal)
+    beTrigger = entryPrice + (atrRef * inpBeAtrMult)
 
- if close >= beTrigger and not partialDone
- strategy.close("TWS_Long", qty_percent=inpPartialPct, comment="Partial TP")
- partialDone := true
+    if close >= beTrigger and not partialDone
+        strategy.close("TWS_Long", qty_percent=inpPartialPct, comment="Partial TP")
+        partialDone := true
 
- activeLongSl = close >= beTrigger ? entryPrice : entryPrice - (atrRef * inpSlAtrMult)
- activeLongTp = entryPrice + (atrRef * inpTpAtrMult)
- strategy.exit("TWS_Long_Exit", from_entry="TWS_Long", stop=activeLongSl, limit=activeLongTp)
+    activeLongSl = close >= beTrigger ? entryPrice : entryPrice - (atrRef * inpSlAtrMult)
+    activeLongTp = entryPrice + (atrRef * inpTpAtrMult)
+    strategy.exit("TWS_Long_Exit", from_entry="TWS_Long", stop=activeLongSl, limit=activeLongTp)
 
- if barsHeld >= inpMaxHoldBars
- strategy.close("TWS_Long", comment="Max Holding Time")
+    if barsHeld >= inpMaxHoldBars
+        strategy.close("TWS_Long", comment="Max Holding Time")
 
 // Manage Short Position: Break Even, Partial Close, SL/TP & Max Holding Time
 if strategy.position_size < 0
- entryPrice = strategy.opentrades.entry_price(0)
- barsHeld = bar_index - strategy.opentrades.entry_bar_index(0)
- atrRef = nz(entryAtr, atrVal)
- beTrigger = entryPrice - (atrRef * inpBeAtrMult)
+    entryPrice = strategy.opentrades.entry_price(0)
+    barsHeld = bar_index - strategy.opentrades.entry_bar_index(0)
+    atrRef = nz(entryAtr, atrVal)
+    beTrigger = entryPrice - (atrRef * inpBeAtrMult)
 
- if close <= beTrigger and not partialDone
- strategy.close("TWS_Short", qty_percent=inpPartialPct, comment="Partial TP")
- partialDone := true
+    if close <= beTrigger and not partialDone
+        strategy.close("TWS_Short", qty_percent=inpPartialPct, comment="Partial TP")
+        partialDone := true
 
- activeShortSl = close <= beTrigger ? entryPrice : entryPrice + (atrRef * inpSlAtrMult)
- activeShortTp = entryPrice - (atrRef * inpTpAtrMult)
- strategy.exit("TWS_Short_Exit", from_entry="TWS_Short", stop=activeShortSl, limit=activeShortTp)
+    activeShortSl = close <= beTrigger ? entryPrice : entryPrice + (atrRef * inpSlAtrMult)
+    activeShortTp = entryPrice - (atrRef * inpTpAtrMult)
+    strategy.exit("TWS_Short_Exit", from_entry="TWS_Short", stop=activeShortSl, limit=activeShortTp)
 
- if barsHeld >= inpMaxHoldBars
- strategy.close("TWS_Short", comment="Max Holding Time")
+    if barsHeld >= inpMaxHoldBars
+        strategy.close("TWS_Short", comment="Max Holding Time")
 `;
 }

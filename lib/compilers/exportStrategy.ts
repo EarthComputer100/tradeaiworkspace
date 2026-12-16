@@ -1,4 +1,5 @@
-import { ParsedStrategy, ParsedStrategySchema } from "@/types/strategy";
+import { CanvasExportSchema } from "@/lib/guards/canvasRisk";
+import type { ParsedStrategy } from "@/types/strategy";
 import { compileMql5, type AdvancedStrategyConfig } from "./compileMql5";
 import { compilePineV6 } from "./compilePineV6";
 import {
@@ -43,7 +44,7 @@ export function exportStrategy(
   rawStrategy: unknown,
   options?: ExportStrategyOptions
 ): ExportedStrategyBundle {
-  const validated = ParsedStrategySchema.parse(rawStrategy);
+  const validated = CanvasExportSchema.parse(rawStrategy);
   const safeBaseName = sanitizeFilename(validated.name);
   const riskAversionEnabled =
     typeof options?.riskAversionEnabled === "boolean"

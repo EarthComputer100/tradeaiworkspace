@@ -342,7 +342,7 @@ export function BlockLibrarySidebar({
  const userWeight = LEVEL_WEIGHT[experienceLevel];
 
  return (
- <aside className="flex w-64 shrink-0 flex-col border-r border-[#2A2F38] bg-[#14171C] text-xs text-[#E2E8F0]">
+ <aside className="flex w-full lg:w-64 shrink-0 flex-col border-r border-[#2A2F38] bg-[#14171C] text-xs text-[#E2E8F0]">
  {/* Mode Tabs: Blocks vs Starter Templates */}
  <div className="grid grid-cols-2 border-b border-[#2A2F38] bg-[#181B20] p-1">
  <button

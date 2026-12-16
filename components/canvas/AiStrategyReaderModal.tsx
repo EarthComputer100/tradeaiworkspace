@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import type { Node, Edge } from '@xyflow/react';
 import { ACTION_COST_CATALOG, type MeteredActionType } from '@/lib/credits-config';
-import { runWithCreditGate } from '@/lib/with-credit-gate';
+
 import { useBuilderStore } from '@/store/useBuilderStore';
 
 type SourceTab = 'youtube' | 'pdf' | 'text';
@@ -14,7 +14,7 @@ interface AiStrategyReaderModalProps {
 }
 
 export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModalProps) {
- const [sourceTab, setSourceTab] = useState<SourceTab>('youtube');
+ const [sourceTab, setSourceTab] = useState<SourceTab>('text');
  const [inputValue, setInputValue] = useState('');
  const [isExtracting, setIsExtracting] = useState(false);
  const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -40,14 +40,6 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
  setErrorMsg(null);
 
  try {
- const parsed = await runWithCreditGate<{
- robotName: string;
- nodes: Node[];
- edges: Edge[];
- }>(
- activeAction,
- { sourceType: sourceTab, inputLength: inputValue.length },
- async () => {
  const res = await fetch('/api/strategy-reader/extract', {
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
@@ -60,12 +52,11 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
  const err = await res.json();
  throw new Error(err.error || 'Strategy extraction failed');
  }
- return res.json();
- },
- (remainingCredits) => setCreditsBalance(remainingCredits)
- );
+ const parsed: {robotName?: string;nodes:Node[];edges:Edge[];remainingCredits:number} = await res.json();
+ setCreditsBalance(parsed.remainingCredits);
 
  useBuilderStore.setState({
+ strategyId: null,
  nodes: parsed.nodes,
  edges: parsed.edges,
  selectedNodeId: null,
@@ -89,7 +80,7 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
 
  return (
  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 text-xs text-[#E2E8F0]">
- <div className="w-full max-w-lg rounded-lg border border-[#2A2F38] bg-[#181B20] shadow-2xl">
+ <div className="w-full max-w-lg max-h-full overflow-y-auto rounded-lg border border-[#2A2F38] bg-[#181B20] shadow-2xl">
  {/* Modal Header */}
  <div className="flex items-center justify-between border-b border-[#2A2F38] bg-[#14171C] px-5 py-3.5 rounded-t-lg">
  <div>
@@ -97,7 +88,7 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
  Strategy Reader AI · Canvas Generator
  </h2>
  <p className="text-[11px] text-[#94A3B8]">
- Convert trading videos, PDFs, or notes into verified Builder 2.0 nodes.
+ Paste notes or a transcript. Review the draft for missing rules and assumed values before use.
  </p>
  </div>
  <button
@@ -105,7 +96,7 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
  onClick={onClose}
  className="rounded px-2 py-1 text-[#94A3B8] hover:bg-[#22262E] hover:text-white"
  >
- 
+ Close
  </button>
  </div>
 
@@ -114,8 +105,8 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
  <div className="grid grid-cols-3 gap-1.5 rounded-md border border-[#2A2F38] bg-[#121417] p-1">
  {(
  [
- { id: 'youtube', label: 'YouTube URL' },
- { id: 'pdf', label: 'PDF Text / Link' },
+ { id: 'youtube', label: 'Transcript' },
+ { id: 'pdf', label: 'PDF text' },
  { id: 'text', label: 'Strategy Notes' },
  ] as const
  ).map((tab) => (
@@ -139,27 +130,14 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
  </div>
 
  {/* Input Area */}
- {sourceTab === 'youtube' ? (
- <div className="space-y-1.5">
- <label className="block text-[#94A3B8]">YouTube Strategy Video URL</label>
- <input
- type="url"
- required
- value={inputValue}
- onChange={(e) => setInputValue(e.target.value)}
- placeholder="https://www.youtube.com/watch?v=..."
- className="w-full rounded border border-[#2A2F38] bg-[#121417] px-3 py-2 text-[#E2E8F0] placeholder-[#64748B] focus:border-[#2EBD85] focus:outline-none"
- />
- </div>
- ) : (
  <div className="space-y-1.5">
  <label className="block text-[#94A3B8]">
  {sourceTab === 'pdf'
- ? 'Paste Extracted PDF Strategy Rules or Document URL'
+ ? 'Paste extracted PDF strategy rules'
  : 'Describe Entry, Exit, Timeframe & Risk Rules'}
  </label>
  <textarea
- rows={5}
+ rows={5} maxLength={12000}
  required
  value={inputValue}
  onChange={(e) => setInputValue(e.target.value)}
@@ -167,7 +145,6 @@ export function AiStrategyReaderModal({ isOpen, onClose }: AiStrategyReaderModal
  className="w-full rounded border border-[#2A2F38] bg-[#121417] p-3 text-[#E2E8F0] placeholder-[#64748B] focus:border-[#2EBD85] focus:outline-none"
  />
  </div>
- )}
 
  {/* Transparent Pre-Execution Credit Cost Banner */}
  <div className="flex items-center justify-between rounded border border-[#2A2F38] bg-[#14171C] px-3.5 py-2.5">

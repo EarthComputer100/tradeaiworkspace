@@ -114,6 +114,7 @@ export const RiskManagementSchema = z.object({
   maxSpreadPips: z.number().nonnegative().default(3),
   // User-selected stop-loss warning threshold (1% to 15%) — sends MT5 notification/email only, never auto-closes
   riskAlertPct: z.number().min(1).max(15).default(5),
+  notifyPopup: z.boolean().optional(),
   notifyEmail: z.boolean().default(true),
   notifyPush: z.boolean().default(true),
 });

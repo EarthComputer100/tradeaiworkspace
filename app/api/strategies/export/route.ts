@@ -1,3 +1,5 @@
+import { presetWithAlerts } from "@/lib/guards/presetRisk";
+import { ZodError } from "zod";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { generateMql5ExpertAdvisor } from "@/lib/compilers/mql5Generator";
@@ -64,29 +66,10 @@ export async function POST(req: Request) {
  );
  }
 
- // Clamp drawdown alert to 1.0% - 15.0% and lock alert_only server-side
- const rawDd = Number(
- (config as Record<string, any>)?.riskGuardrails?.drawdownAlertPct ??
- (config as Record<string, any>)?.drawdownAlertPct ??
- 5.0
- );
- const clampedDd = Math.min(15.0, Math.max(1.0, Number.isFinite(rawDd) ? rawDd : 5.0));
-
- const hardenedConfig = {
- ...config,
- drawdownAlertPct: clampedDd,
- drawdownAction: "alert_only",
- ...(typeof (config as Record<string, any>).riskGuardrails === "object" &&
- (config as Record<string, any>).riskGuardrails !== null
- ? {
- riskGuardrails: {
- ...(config as Record<string, any>).riskGuardrails,
- drawdownAlertPct: clampedDd,
- drawdownAction: "alert_only",
- },
+ if (format === "ex5_compiled") {
+   return NextResponse.json({ error: "EX5 compilation requires MetaEditor and is unavailable." }, { status: 501 });
  }
- : {}),
- };
+ const hardenedConfig = presetWithAlerts(config);
 
  const safeName =
  String(strategyName).replace(/[^a-zA-Z0-9_-]/g, "_") || "TradeaiWorkSpace_EA";
@@ -97,7 +80,7 @@ export async function POST(req: Request) {
  userIdWatermark: user ? user.id.slice(0, 8) : "tws_free",
  });
 
- const ext = format === "mq5_source" ? "mq5" : "ex5";
+ const ext = "mq5";
 
  return new NextResponse(mq5Source, {
  status: 200,
@@ -107,6 +90,7 @@ export async function POST(req: Request) {
  },
  });
  } catch (err: unknown) {
+ if (err instanceof ZodError) return NextResponse.json({ error: "Invalid preset drawdown settings" }, { status: 422 });
  const message = err instanceof Error ? err.message : "EXPORT_INTERNAL_ERROR";
  return NextResponse.json({ error: message }, { status: 500 });
  }

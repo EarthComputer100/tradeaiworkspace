@@ -1,0 +1,22 @@
+//@version=6
+// TradeAI Workspace | Range breakout | v1.0
+// Close outside the previous 20 bars. Closed bars only. Educational simulation.
+// Unverified in the native editor. Check tick size, costs and data before interpreting results.
+strategy("TradeAI - Range breakout", overlay=true, pyramiding=0, default_qty_type=strategy.fixed, default_qty_value=1)
+stopTicks = input.int(100, "Stop distance in ticks", minval=1)
+targetTicks = input.int(200, "Target distance in ticks", minval=1)
+
+upper = ta.highest(high, 20)[1]
+lower = ta.lowest(low, 20)[1]
+plot(upper, "Prior high", color.teal)
+plot(lower, "Prior low", color.orange)
+longSignal = close > upper
+shortSignal = close < lower
+
+if barstate.isconfirmed and bar_index >= 20 and strategy.position_size == 0
+    if longSignal
+        strategy.entry("Long", strategy.long)
+        strategy.exit("Long bracket", "Long", loss=stopTicks, profit=targetTicks)
+    else if shortSignal
+        strategy.entry("Short", strategy.short)
+        strategy.exit("Short bracket", "Short", loss=stopTicks, profit=targetTicks)

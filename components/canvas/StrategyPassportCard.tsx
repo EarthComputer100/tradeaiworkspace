@@ -51,8 +51,8 @@ export function StrategyPassportCard({
 
  const metrics = parseMt5StrategyTesterHtml(decoded, file.name, symbol);
  onAttachMt5Report(metrics);
- } catch (err: any) {
- setParseError(err?.message || 'Unable to parse MT5 report file.');
+ } catch (err) {
+ setParseError(err instanceof Error ? err.message : 'Unable to parse MT5 report file.');
  } finally {
  if (fileInputRef.current) {
  fileInputRef.current.value = '';
@@ -87,7 +87,7 @@ export function StrategyPassportCard({
  : 'bg-[#22262E] text-[#94A3B8]'
  }`}
  >
- {passport.evidenceStatus === 'MT5-Verified' ? 'MT5-Verified' : 'Demo Draft'}
+ {passport.evidenceStatus === 'MT5-Verified' ? 'Report attached' : 'Demo Draft'}
  </span>
  </div>
 
@@ -130,7 +130,7 @@ export function StrategyPassportCard({
  <div className="rounded border border-[#2EBD85]/40 bg-[#121417] p-2.5 space-y-2">
  <div className="flex items-center justify-between">
  <span className="text-[10px] font-semibold text-[#2EBD85] uppercase">
- Verified MT5 Strategy Tester Record
+ User-supplied MT5 report
  </span>
  <button
  type="button"
@@ -181,7 +181,7 @@ export function StrategyPassportCard({
  </div>
 
  <div className="text-[9px] text-[#64748B] truncate">
- Source: {m.fileName} · Verified {m.verifiedAt}
+ Source: {m.fileName} · Imported {m.verifiedAt}
  </div>
  </div>
  ) : (

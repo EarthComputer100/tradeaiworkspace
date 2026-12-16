@@ -34,7 +34,7 @@ export default function PrivacyPage() {
                 <strong className="font-medium text-[#141311]">Workspace Content:</strong> Strategy rule descriptions, visual node configurations, risk parameters, and generated code artifacts saved in your workspace.
               </li>
               <li>
-                <strong className="font-medium text-[#141311]">Subscription Metadata:</strong> Plan tier, workspace credit balance, and Paddle transaction/subscription IDs. We <strong className="font-medium text-[#141311]">never</strong> receive or store full credit card numbers, bank details, or brokerage account credentials.
+                <strong className="font-medium text-[#141311]">Referral attribution:</strong> Signing up through an invitation links your account to the inviter for referral counts. The inviter sees aggregate confirmed sign-ups and paying subscribers. Your email is not shared. </li><li><strong className="font-medium text-[#141311]">Subscription Metadata:</strong> Plan tier, workspace credit balance, and Paddle transaction/subscription IDs. We <strong className="font-medium text-[#141311]">never</strong> receive or store full credit card numbers, bank details, or brokerage account credentials.
               </li>
             </ul>
           </div>

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
 import { createClient } from "@/utils/supabase/client";
+import { presetWithAlerts } from "@/lib/guards/presetRisk";
 import { RISK_TIER_PRESETS } from "@/lib/seeds/riskTierPresets";
 import {
  RiskTierCodeEnum,
@@ -15,9 +16,11 @@ import PreExportRiskModal from "@/components/workspace/PreExportRiskModal";
 type RiskTierCode = z.infer<typeof RiskTierCodeEnum>;
 type SubscriptionTier = z.infer<typeof SubscriptionTierEnum>;
 type PresetItem = (typeof RISK_TIER_PRESETS)[RiskTierCode];
-type ExportFormat = "ex5_compiled" | "mq5_source" | "pine_script_v6";
+type ExportFormat = "mq5_source" | "pine_script_v6";
 
 interface StrategyExportFlowProps {
+ canvasDrawdown?: number;
+ onCanvasDrawdownChange?: (value: number) => void;
  userTier?: SubscriptionTier;
  initialConsentAccepted?: boolean;
  nodes?: Node[];
@@ -56,9 +59,7 @@ function getField<T>(obj: unknown, key: string, fallback: T): T {
 }
 
 function getDefaultDrawdown(preset: PresetItem): number {
- const nested = getField<Record<string, unknown> | undefined>(preset, "riskGuardrails", undefined);
- if (nested && typeof nested.drawdownAlertPct === "number") return nested.drawdownAlertPct;
- return getField<number>(preset, "drawdownAlertPct", 5.0);
+ return presetWithAlerts(preset).drawdownAlertPct;
 }
 
 function getMaxRisk(preset: PresetItem): number {
@@ -83,10 +84,11 @@ function getRolloverWindow(preset: PresetItem): string {
  const end =
  (nested?.rolloverPauseEndUtc as string | undefined) ??
  getField<string>(preset, "rolloverPauseEndUtc", "22:15");
- return `${start}- UTC`;
+ return `${start}–${end} UTC`;
 }
 
 export function StrategyExportFlow({
+ canvasDrawdown, onCanvasDrawdownChange,
  userTier = "free",
  initialConsentAccepted = false,
  nodes = [],
@@ -98,10 +100,13 @@ export function StrategyExportFlow({
  const preset: PresetItem = RISK_TIER_PRESETS[selectedTier];
 
  const [strategyName, setStrategyName] = useState("MyFirstBot_v1");
- const [drawdownAlertPct, setDrawdownAlertPct] = useState<number>(() =>
+ const [localDrawdown, setLocalDrawdown] = useState<number>(() =>
  getDefaultDrawdown(preset)
  );
- const [exportFormat, setExportFormat] = useState<ExportFormat>("ex5_compiled");
+ const drawdownAlertPct = canvasDrawdown ?? localDrawdown;
+ const setDrawdownAlertPct = onCanvasDrawdownChange ?? setLocalDrawdown;
+ const [requestedFormat, setExportFormat] = useState<ExportFormat>("pine_script_v6");
+ const exportFormat = liveTier === "advanced_99" ? requestedFormat : "pine_script_v6";
 
  // Legal Click-Wrap State
  const [hasConsent, setHasConsent] = useState(initialConsentAccepted);
@@ -115,7 +120,9 @@ export function StrategyExportFlow({
  const [isExporting, setIsExporting] = useState(false);
  const [errorMsg, setErrorMsg] = useState<string | null>(null);
  const [exportedFileName, setExportedFileName] = useState<string | null>(null);
- const [pinePreview, setPinePreview] = useState<string | null>(null);
+ const [previewKey, setPreviewKey] = useState("");
+ const currentKey = JSON.stringify([drawdownAlertPct, strategyName, selectedTier, exportFormat]);
+ const [savedPreview, setPinePreview] = useState<string | null>(null);
  const [copiedPine, setCopiedPine] = useState(false);
 
  // Sync live Supabase Auth, credit_wallets tier, and legal_consents status
@@ -168,41 +175,18 @@ export function StrategyExportFlow({
  };
  }, []);
 
- useEffect(() => {
- if (liveTier !== "advanced_99" && exportFormat === "mq5_source") {
- setExportFormat("ex5_compiled");
- }
- }, [liveTier, exportFormat]);
-
  const handleSelectPreset = (tierCode: RiskTierCode) => {
  setSelectedTier(tierCode);
- setDrawdownAlertPct(getDefaultDrawdown(RISK_TIER_PRESETS[tierCode]));
+ setLocalDrawdown(getDefaultDrawdown(RISK_TIER_PRESETS[tierCode]));
  setErrorMsg(null);
  setPinePreview(null);
  };
 
- const buildUpdatedConfig = () => {
- const existingGuardrails = getField<Record<string, unknown> | undefined>(
- preset,
- "riskGuardrails",
- undefined
- );
-
- return existingGuardrails
- ? {
- ...preset,
- riskGuardrails: {
- ...existingGuardrails,
- drawdownAlertPct,
- drawdownAction: "alert_only",
- },
- }
- : {
- ...preset,
- drawdownAlertPct,
- drawdownAction: "alert_only",
- };
- };
+ const buildUpdatedConfig = () => presetWithAlerts({
+   ...preset,
+   drawdownAlertPct,
+   riskGuardrails: { ...getField(preset, "riskGuardrails", {}), drawdownAlertPct },
+ });
  const proceedAfterRiskAudit = async (patchedNodes?: Node[], patchedEdges?: Edge[]) => {
   setShowRiskAuditModal(false);
   if (patchedNodes && patchedEdges) {
@@ -236,6 +220,7 @@ export function StrategyExportFlow({
  a.remove();
  window.URL.revokeObjectURL(url);
 
+ setPreviewKey(currentKey);
  setPinePreview(pineCode);
  setExportedFileName(safeFile);
  setIsExporting(false);
@@ -258,7 +243,7 @@ export function StrategyExportFlow({
  }
 
  const blob = await res.blob();
- const ext = exportFormat === "mq5_source" ? "mq5" : "ex5";
+ const ext = "mq5";
  const safeFile = `${strategyName.replace(/[^a-zA-Z0-9_-]/g, "_")}.${ext}`;
 
  const url = window.URL.createObjectURL(blob);
@@ -310,6 +295,7 @@ export function StrategyExportFlow({
  }
  };
 
+ const pinePreview = previewKey === currentKey ? savedPreview : null;
  const handleCopyPine = async () => {
  if (!pinePreview) return;
  await navigator.clipboard.writeText(pinePreview);
@@ -338,7 +324,7 @@ export function StrategyExportFlow({
  Step 3 || Mechanical Risk Tiers & Multi-Platform Export
  </span>
  <h2 className="mt-2 text-xl font-bold tracking-tight text-stone-900">
- Select Risk Profile & Compile Your Strategy
+ Export a preset strategy
  </h2>
  </div>
  <div className="flex flex-wrap items-center gap-2">
@@ -352,11 +338,14 @@ export function StrategyExportFlow({
  }}
  className="rounded-full border px-3.5 py-1 text-xs font-medium text-stone-700"
  >
- Non-Custodial || Alert-Only (1%-)
+ Drawdown alerts · 1–15%
  </span>
  </div>
  </div>
 
+ {canvasDrawdown !== undefined && (
+   <p className="text-sm text-stone-700">Only the drawdown threshold is shared with the Canvas. Presets use separate rules, exits and alerts. Use Compile above for your Canvas strategy.</p>
+ )}
  {/* Step 1: 4 Risk Tier Cards */}
  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
  {(Object.keys(RISK_TIER_PRESETS) as RiskTierCode[]).map((tierCode) => {
@@ -426,7 +415,7 @@ export function StrategyExportFlow({
  Drawdown Alert (1% - 15%)
  </label>
  <span className="text-xs font-bold text-emerald-800">
- {drawdownAlertPct.toFixed(1)}% (Alert Only)
+ {Number(drawdownAlertPct.toFixed(2))}% (Alert Only)
  </span>
  </div>
  <input
@@ -448,14 +437,11 @@ export function StrategyExportFlow({
  <div className="mt-1.5 grid grid-cols-3 gap-1.5">
  <button
  type="button"
- onClick={() => setExportFormat("ex5_compiled")}
- className={`rounded-lg border px-2 py-2 text-xs font-semibold transition ${
- exportFormat === "ex5_compiled"
- ? "border-emerald-700 bg-emerald-700 text-white"
- : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
- }`}
+ disabled
+ title="A MetaEditor compiler is required for an EX5 binary."
+ className="rounded-lg border px-2 py-2 text-xs text-stone-500"
  >
- MT5 .EX5
+ EX5 unavailable
  </button>
  <button
  type="button"
@@ -508,10 +494,8 @@ export function StrategyExportFlow({
  {isExporting
  ? "Compiling..."
  : exportFormat === "pine_script_v6"
- ? "Generate & Download Pine Script v6 (.pine) โ’"
- : exportFormat === "mq5_source"
- ? "Generate & Download Raw .MQ5 โ’"
- : "Generate & Download Compiled .EX5 โ’"}
+ ? "Download Pine Script v6"
+ : "Download MQL5 source"}
  </button>
  </div>
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import type { ExperienceLevel, ValidationStageState } from '@/types/builder-v2';
 
 interface BuilderTopBarProps {
@@ -40,10 +41,11 @@ export function BuilderTopBar({
  ];
 
  return (
- <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2A2F38] bg-[#14171C] px-4 py-2.5 text-xs text-[#E2E8F0]">
+ <header className="flex max-h-[35dvh] overflow-y-auto flex-wrap items-center justify-between gap-2 border-b border-[#2A2F38] bg-[#14171C] px-4 py-2.5 text-xs text-[#E2E8F0]">
+ <Link className="text-teal-300 hover:underline" href="/workspace">← Dashboard</Link>
  {/* Left: Robot Name + Blinking Green Active Status */}
- <div className="flex items-center gap-3">
- <div className="flex items-center gap-2 rounded-md border border-[#2A2F38] bg-[#181B20] px-2.5 py-1.5">
+ <div className="flex flex-wrap items-center gap-3">
+ <div className="flex flex-wrap items-center gap-2 rounded-md border border-[#2A2F38] bg-[#181B20] px-2.5 py-1.5">
  <span className="relative flex h-2.5 w-2.5">
  {canvasActive && (
  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2EBD85] opacity-75" />
@@ -62,7 +64,7 @@ export function BuilderTopBar({
  className="w-36 bg-transparent font-mono font-semibold text-[#E2E8F0] focus:outline-none"
  />
  <span className="text-[10px] font-medium tracking-wider text-[#2EBD85] uppercase">
- {canvasActive ? 'LIVE' : 'PAUSED'}
+ {canvasActive ? 'READY' : 'DRAFT'}
  </span>
  </div>
 
@@ -103,7 +105,7 @@ export function BuilderTopBar({
  </div>
 
  {/* Right: Snap-to-Grid, Credits Balance & Export */}
- <div className="flex items-center gap-2.5">
+ <div className="flex flex-wrap items-center gap-2.5">
  <button
  type="button"
  onClick={onToggleSnapToGrid}
@@ -137,7 +139,7 @@ export function BuilderTopBar({
  ☁ Cloud Library
  </button>
  )}
- <button
+ <button type="button" onClick={onExportClick}
  className="rounded-md bg-[#2EBD85] px-3 py-1.5 font-semibold text-[#121417] hover:bg-[#34d399]"
  >
  Validate & Export

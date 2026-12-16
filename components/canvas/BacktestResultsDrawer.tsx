@@ -17,7 +17,7 @@ export interface BacktestMetrics {
 }
 
 export function BacktestResultsDrawer() {
- const { nodes, validation, runLiveVerification } = useBuilderStore();
+ const { nodes, validation } = useBuilderStore();
  const [isOpen, setIsOpen] = useState(true);
  const [isRunning, setIsRunning] = useState(false);
  const [metrics, setMetrics] = useState<BacktestMetrics | null>(null);
@@ -27,7 +27,7 @@ export function BacktestResultsDrawer() {
  setIsOpen(true);
 
  setTimeout(() => {
- const riskNode = nodes.find((n: any) => n.type === 'riskPortfolioNode');
+ const riskNode = nodes.find((n) => n.type === 'riskPortfolioNode');
  const userDdLimit = Number(riskNode?.data?.drawdownAlertPct ?? 5);
  const nodeCount = Math.max(1, nodes.length);
 
@@ -57,14 +57,6 @@ export function BacktestResultsDrawer() {
  monteCarloDdP99Pct: p99,
  });
 
- // Mark Stage 3 validation.backtestCompleted = true in useBuilderStore
- useBuilderStore.setState((s: any) => ({
- validation: {
- ...s.validation,
- backtestCompleted: true,
- },
- }));
-
  setIsRunning(false);
  }, 450);
  };
@@ -72,7 +64,7 @@ export function BacktestResultsDrawer() {
  return (
  <div className="border-t border-[#2A2F38] bg-[#14171C] text-[#E2E8F0] shrink-0">
  {/* Drawer Header Bar */}
- <div className="flex items-center justify-between px-4 py-2 bg-[#181B20]">
+ <div className="flex flex-wrap gap-2 items-center justify-between px-4 py-2 bg-[#181B20]">
  <div className="flex items-center gap-3">
  <button
  type="button"
@@ -80,7 +72,7 @@ export function BacktestResultsDrawer() {
  className="flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#CBD5E1] hover:text-white"
  >
  <span className="font-mono text-[#2EBD85]">{isOpen ? '▾' : '▸'}</span>
- <span>08 • Backtest &amp; Robustness Results</span>
+ <span>Illustrative metrics</span>
  </button>
 
  <span
@@ -90,7 +82,7 @@ export function BacktestResultsDrawer() {
  : 'bg-[#22262E] text-[#94A3B8] border-[#2A2F38]'
  }`}
  >
- {validation?.backtestCompleted ? '✓ Stage 3 Verified' : 'Pending Run'}
+ {validation?.backtestCompleted ? 'Report recorded' : 'No report'}
  </span>
  </div>
 
@@ -101,7 +93,7 @@ export function BacktestResultsDrawer() {
  disabled={isRunning}
  className="px-3 py-1 rounded-md bg-[#2EBD85] hover:brightness-110 disabled:opacity-50 text-[#121417] font-bold text-xs transition-all"
  >
- {isRunning ? 'Running Monte Carlo...' : metrics ? '↻ Re-Run Backtest' : '▶ Run Backtest & Stress Test'}
+ {isRunning ? 'Preparing example...' : metrics ? 'Refresh example' : 'Show example'}
  </button>
  <button
  type="button"
@@ -116,17 +108,18 @@ export function BacktestResultsDrawer() {
  {/* Collapsible Metrics Body */}
  {isOpen && (
  <div className="p-3.5 bg-[#121417] border-t border-[#2A2F38]">
+ {metrics && <p className="mb-2 text-xs text-amber-200">Illustration only. No historical trades or Monte Carlo trials were run.</p>}
  {!metrics ? (
  <div className="flex items-center justify-between rounded-lg border border-dashed border-[#2A2F38] bg-[#181B20]/60 px-4 py-3 text-xs text-[#94A3B8]">
  <span>
- Run a simulated walk-forward backtest &amp; 1,000-path Monte Carlo drawdown check to verify Stage 3.
+ Example values use block count and alert settings. Upload a Strategy Tester report to record a backtest.
  </span>
  <button
  type="button"
  onClick={handleRunBacktest}
  className="text-[#2EBD85] font-mono underline hover:brightness-110 shrink-0 ml-4"
  >
- Run Now →
+ View →
  </button>
  </div>
  ) : (

@@ -9,7 +9,7 @@ export interface StrategyNodeData {
   label: string;
   category: NodeCategory;
   indicatorType?: string;
-  params?: Record<string, any>;
+  params?: Record<string, unknown>;
   isAdvanced?: boolean;
   stepOrder: number;
   [key: string]: unknown;

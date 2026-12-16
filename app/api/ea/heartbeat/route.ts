@@ -1,3 +1,4 @@
+import { matchesSecret } from "@/lib/auth/telemetry";
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -23,7 +24,7 @@ export async function POST(request: Request) {
  .eq('strategy_id', strategyId)
  .single();
 
- if (lookupError || !monitor || monitor.webhook_secret !== secret) {
+ if (lookupError || !monitor?.user_id || !matchesSecret(monitor.webhook_secret,secret)) {
  return NextResponse.json({ error: 'Invalid EA credentials' }, { status: 401 });
  }
 
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
  const brokerSymbol = String(body?.symbol ?? '');
 
  // 2. Update live EA heartbeat state
- await supabaseAdmin
+ const { error: updateError, data: saved } = await supabaseAdmin
  .from('ea_heartbeats')
  .update({
  broker_symbol: brokerSymbol,
@@ -46,7 +47,8 @@ export async function POST(request: Request) {
  last_error_code: lastErrorCode,
  last_heartbeat_at: new Date().toISOString(),
  })
- .eq('strategy_id', strategyId);
+ .eq('strategy_id', strategyId).eq('user_id',monitor.user_id).select('strategy_id').maybeSingle();
+ if (updateError || !saved) return NextResponse.json({error:'Telemetry unavailable'}, {status:503});
 
  // 3. Check user's 1%–15% drawdown alert threshold
  const { data: strategy } = await supabaseAdmin
