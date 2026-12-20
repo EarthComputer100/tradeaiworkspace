@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import {
@@ -45,7 +45,7 @@ export function ArenaClient() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  async function loadLeaderboard() {
+  const loadLeaderboard = useCallback(async () => {
     const { data, error } = await supabaseBrowser
       .from("arena_entries")
       .select(
@@ -79,11 +79,21 @@ export function ArenaClient() {
 
     setEntries(mapped);
     setIsLiveData(true);
-  }
+  }, []);
 
   useEffect(() => {
-    void loadLeaderboard();
-  }, []);
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (!cancelled) {
+        void loadLeaderboard();
+      }
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [loadLeaderboard]);
 
   async function handleSubmitted(entry: {
     displayName: string;
