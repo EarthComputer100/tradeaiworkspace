@@ -5,7 +5,7 @@ export async function GET(request: Request) {
  const { searchParams, origin } = new URL(request.url);
  const code = searchParams.get("code");
  const requested = searchParams.get("next") ?? "";
- const next = ["/workspace", "/workspace/billing", "/pricing"].includes(requested) ? requested : "/workspace";
+ const next = ["/workspace", "/workspace/billing", "/pricing", "/reset-password", "/arena"].includes(requested) ? requested : "/workspace";
 
  if (code) {
  const supabase = await createClient();
