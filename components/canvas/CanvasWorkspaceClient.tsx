@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import { RiskGuardPanel } from "@/components/RiskGuardPanel";
 import Link from "next/link";
 import { CanvasRiskSchema } from "@/lib/guards/canvasRisk";
 import { StrategyExportFlow } from "@/components/workspace/StrategyExportFlow";
@@ -1036,114 +1037,18 @@ return (
           </span>
         </div>
 
-        <div className="rounded-lg border border-emerald-500/30 bg-slate-950 p-3 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold uppercase tracking-wider text-[10px] text-emerald-400">
-                  TradeaiWorkSpace Risk Guard
-                </span>
-                <span
-                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
-                    riskAversionEnabled
-                      ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
-                      : "bg-slate-800 text-slate-400 border border-slate-700"
-                  }`}
-                >
-                  {riskAversionEnabled ? "ON" : "OFF"}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
-                Uses closed H4 and H1 bars to check trend strength before new entries. Exits remain active.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              role="switch"
-              aria-checked={riskAversionEnabled}
-              aria-label="Toggle TradeaiWorkSpace Risk Guard"
-              onClick={() => setRiskAversionEnabled((prev) => !prev)}
-              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                riskAversionEnabled ? "bg-emerald-600" : "bg-slate-700"
-              }`}
-            >
-              <span
-                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white transition ${
-                  riskAversionEnabled ? "translate-x-4" : "translate-x-0"
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-300">Drawdown Alert Threshold</span>
-              <span className="font-mono font-semibold text-emerald-400">
-                {drawdownAlertPct}% (Alert Only)
-              </span>
-            </div>
-            <input
-              type="range"
-              min={1}
-              max={15}
-              step={0.5}
-              value={drawdownAlertPct}
-              onChange={(e) => setDrawdownAlertPct(Number(e.target.value))}
-              className="w-full accent-emerald-500 cursor-pointer"
-            />
-            <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-              <span>1% Tight</span>
-              <span>5% Default</span>
-              <span>15% Wide</span>
-            </div>
-          </div>
-
-          <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-300 font-medium">MT5 drawdown alerts</span>
-              <span className="font-mono text-[10px] text-slate-400">
-                {activeAlertsCount}/3 Enabled
-              </span>
-            </div>
-            <label className="flex items-center justify-between rounded bg-slate-900 px-2.5 py-1.5 cursor-pointer">
-              <span className="text-slate-300">1. Terminal Popup &amp; Sound Alert</span>
-              <input
-                type="checkbox"
-                checked={alertPopup}
-                onChange={(e) => setAlertPopup(e.target.checked)}
-                className="accent-emerald-500"
-              />
-            </label>
-            <label className="flex items-center justify-between rounded bg-slate-900 px-2.5 py-1.5 cursor-pointer">
-              <span className="text-slate-300">2. Mobile Push Notification</span>
-              <input
-                type="checkbox"
-                checked={alertPush}
-                onChange={(e) => setAlertPush(e.target.checked)}
-                className="accent-emerald-500"
-              />
-            </label>
-            <label className="flex items-center justify-between rounded bg-slate-900 px-2.5 py-1.5 cursor-pointer">
-              <span className="text-slate-300">3. Email drawdown alert</span>
-              <input
-                type="checkbox"
-                checked={alertEmail}
-                onChange={(e) => setAlertEmail(e.target.checked)}
-                className="accent-emerald-500"
-              />
-            </label>
-          </div>
-
-          <div className="rounded border border-slate-800 bg-slate-900/80 p-2 space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400">Planned reward per unit risk</span>
-              <strong className="text-slate-100">{riskIssue ? "—" : (takeProfitPips / stopLossPips).toFixed(2) + "R"}</strong>
-            </div>
-            <p className="text-[11px] text-slate-400">Target distance divided by stop distance, before costs. Account loss depends on size and pip value. Set up TradingView alerts separately.</p>
-            {riskIssue && <p className="text-rose-300">{riskIssue}</p>}
-          </div>
-        </div>
+        <RiskGuardPanel
+          initialPresetId="gold_macd_30m_10m"
+          onChange={(cfg) => {
+            setRiskAversionEnabled(cfg.riskGuardOn);
+            setDrawdownAlertPct(cfg.drawdownPct);
+            setAlertPopup(cfg.alerts.popup);
+            setAlertPush(cfg.alerts.push);
+            setAlertEmail(cfg.alerts.email);
+            setStopLossPips(cfg.slUsd);
+            setTakeProfitPips(cfg.tpUsd);
+          }}
+        />
 
         <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 space-y-3">
           <div className="flex items-center justify-between">
