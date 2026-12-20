@@ -689,6 +689,7 @@ export default function TradeaiWorkSpaceStudio() {
  </div>
 
  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+ <a href="/arena" className="px-3 py-2 text-sm font-medium text-amber-300 hover:underline">Arena</a>
  <a href="/giveaways" className="px-3 py-2 text-sm font-medium text-emerald-300 hover:underline">Giveaways</a>
  <a href="/tools" className="px-3 py-2 text-sm font-medium text-emerald-300 hover:underline">Free tools</a>
  {/* Live Plan Badge & Login Link */}

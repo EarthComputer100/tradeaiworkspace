@@ -15,6 +15,7 @@ export function Footer() {
  </div>
 
  <nav className="flex flex-wrap gap-5 text-slate-300">
+ <Link href="/arena" className="hover:text-emerald-400">Competition Arena</Link>
  <Link href="/giveaways" className="hover:text-emerald-400">EA &amp; Pine library</Link>
  <Link href="/tools" className="hover:text-emerald-400">Free trading tools</Link>
  <Link href="/tools/xauusd-calculator" className="hover:text-emerald-400">Gold calculator</Link>

@@ -42,6 +42,7 @@ export function BuilderTopBar({
 
  return (
  <header className="flex max-h-[35dvh] overflow-y-auto flex-wrap items-center justify-between gap-2 border-b border-[#2A2F38] bg-[#14171C] px-4 py-2.5 text-xs text-[#E2E8F0]">
+ <Link className="text-amber-300 hover:underline" href="/arena">Arena</Link>
  <Link className="text-teal-300 hover:underline" href="/workspace">← Dashboard</Link>
  {/* Left: Robot Name + Blinking Green Active Status */}
  <div className="flex flex-wrap items-center gap-3">
