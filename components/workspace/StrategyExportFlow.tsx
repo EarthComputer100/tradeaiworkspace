@@ -1,7 +1,12 @@
+
+
+
 "use client";
 
 import React, { useState, useEffect } from "react";
 import { z } from "zod";
+import { HostingRouterStep } from "@/components/workspace/HostingRouterStep";
+import type { HostingChoice } from "@/lib/workspace/routing-types";
 import { createClient } from "@/utils/supabase/client";
 import { presetWithAlerts } from "@/lib/guards/presetRisk";
 import { RISK_TIER_PRESETS } from "@/lib/seeds/riskTierPresets";

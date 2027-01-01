@@ -1,4 +1,4 @@
-﻿export type GoldMacdPresetId =
+export type GoldMacdPresetId =
   | "gold_macd_30m_10m"
   | "gold_macd_1h_2h"
   | "gold_macd_1h_4h";
@@ -25,7 +25,7 @@ export interface GoldMacdPreset {
 export const GOLD_MACD_PRESETS: GoldMacdPreset[] = [
   {
     id: "gold_macd_30m_10m",
-    title: "30M & 10M Gold MACD Trading",
+    title: "Intraday",
     subtitle: "Uses closed M30 and M10 bars to confirm momentum before new entries.",
     symbol: "XAUUSD",
     indicator: "MACD",
@@ -41,7 +41,7 @@ export const GOLD_MACD_PRESETS: GoldMacdPreset[] = [
   },
   {
     id: "gold_macd_1h_2h",
-    title: "1H & 2H Gold MACD Responsive Structure",
+    title: "Medium Term",
     subtitle: "Uses closed H2 and H1 bars to check trend strength before new entries.",
     symbol: "XAUUSD",
     indicator: "MACD",
@@ -56,7 +56,7 @@ export const GOLD_MACD_PRESETS: GoldMacdPreset[] = [
   },
   {
     id: "gold_macd_1h_4h",
-    title: "1H & 4H Gold MACD Macro Structure",
+    title: "Long Term",
     subtitle: "Uses closed H4 and H1 bars for wider swing structure before new entries.",
     symbol: "XAUUSD",
     indicator: "MACD",
@@ -91,3 +91,4 @@ export function calcPlannedR(tpUsd: number, slUsd: number): string {
   if (!slUsd || slUsd <= 0) return "0.00R";
   return `${(tpUsd / slUsd).toFixed(2)}R`;
 }
+

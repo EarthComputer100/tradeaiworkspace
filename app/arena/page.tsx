@@ -1,7 +1,7 @@
-﻿import { ArenaClient } from "@/components/ArenaClient";
+import { ArenaClient } from "@/components/ArenaClient";
 
 export const metadata = {
-  title: "Competition Arena | TradeaiWorkSpace",
+  title: "Robot Research Arena | TradeaiWorkSpace",
   description:
     "Free, skill-based XAUUSD strategy research and backtesting challenge with risk-adjusted scoring.",
 };
@@ -9,3 +9,6 @@ export const metadata = {
 export default function ArenaPage() {
   return <ArenaClient />;
 }
+
+
+
