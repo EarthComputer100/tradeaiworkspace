@@ -1,4 +1,5 @@
 "use client";
+import { StrategyXRayCard } from "@/components/StrategyXRayCard";
 
 import { RegionalSelectorModal } from "@/components/workspace/RegionalSelectorModal";
 
@@ -1433,7 +1434,29 @@ export default function TradeaiWorkSpaceStudio() {
  <div className="cyber-panel rounded-2xl p-5 sm:p-6 space-y-5">
  <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
  <div className="space-y-0.5">
- <div className="flex items-center gap-2">
+ 
+        <StrategyXRayCard
+          robotName={customRobotName}
+          symbol={
+            marketId === "gold"
+              ? "XAUUSD"
+              : marketId === "forex"
+              ? "EURUSD"
+              : marketId === "crypto"
+              ? "BTCUSD"
+              : marketId === "indices"
+              ? "NAS100"
+              : marketId.toUpperCase()
+          }
+          timeframe={timeframe}
+          logicEngine={logicEngine}
+          fastPeriod={fastPeriod}
+          slowPeriod={slowPeriod}
+          rsiPeriod={rsiPeriod}
+          atrThreshold={atrThreshold}
+          drawdownPct={drawdownPct}
+        />
+<div className="flex items-center gap-2">
  <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]" />
  <h2 className="text-base sm:text-lg font-bold text-white">
  Understand &amp; Fine-Tune Your Robot
