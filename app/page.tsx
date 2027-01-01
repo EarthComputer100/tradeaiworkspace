@@ -337,27 +337,17 @@ export default function TradeaiWorkSpaceStudio() {
  };
 
  const handleUrlExtract = (raw: string) => {
- const lower = raw.toLowerCase();
- let nextMarket = "forex";
- let nextName = "Extracted URL Strategy";
- if (lower.includes("xau") || lower.includes("gold")) {
- nextMarket = "gold";
- nextName = "Extracted Gold EMA Strategy";
- } else if (lower.includes("btc") || lower.includes("crypto")) {
- nextMarket = "crypto";
- nextName = "Extracted Crypto Momentum";
- } else if (lower.includes("nas") || lower.includes("us100")) {
- nextMarket = "indices";
- nextName = "Extracted NASDAQ Strategy";
- } else if (lower.includes("nvda") || lower.includes("stock")) {
- nextMarket = "stocks";
- nextName = "Extracted Equity Momentum";
+ const trimmed = raw.trim();
+ if (!trimmed) {
+ showToast("Paste a strategy description or transcript below to extract rules.");
+ return;
  }
- setMarketId(nextMarket);
- setCustomRobotName(`${customRobotName || "TradeAI_Strategy"}_v1`);
- applyWizardToParams(nextMarket, freqId, goalId, styleId);
- setWizardStep(5);
- showToast(`Extracted "${nextName}" rules & safety guardrails`);
+ if (/^https?:\/\//i.test(trimmed)) {
+ showToast("Direct link import isn't enabled yet. Copy the video transcript or strategy rules and paste them into the Plain English box below.");
+ return;
+ }
+ setNaturalRule(trimmed);
+ handleParseNaturalRule();
  };
 
  const handleParseNaturalRule = () => {
