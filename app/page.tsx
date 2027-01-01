@@ -336,44 +336,90 @@ export default function TradeaiWorkSpaceStudio() {
  showToast(`Loaded "${customRobotName || "TradeAI_Strategy"}" preset`);
  };
 
- const handleUrlExtract = (raw: string) => {
+ const handleUrlExtract = async (raw: string) => {
  const trimmed = raw.trim();
  if (!trimmed) {
- showToast("Paste a strategy description or transcript below to extract rules.");
+ showToast("Paste a YouTube link or strategy description to extract rules.");
  return;
  }
- if (/^https?:\/\//i.test(trimmed)) {
- showToast("Direct link import isn't enabled yet. Copy the video transcript or strategy rules and paste them into the Plain English box below.");
- return;
- }
+
+ const isUrl = /^https?:\/\//i.test(trimmed);
+ if (!isUrl) {
  setNaturalRule(trimmed);
- handleParseNaturalRule();
+ handleParseNaturalRule(trimmed);
+ return;
+ }
+
+ const isYouTube = /(?:youtube\.com\/watch\?.*?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)/i.test(trimmed);
+ if (!isYouTube) {
+ showToast("Only YouTube links are supported for auto-transcript right now. Paste strategy text directly into the box.");
+ return;
+ }
+
+ showToast("Fetching YouTube transcript...");
+ try {
+ const res = await fetch("/api/youtube-transcript", {
+ method: "POST",
+ headers: { "Content-Type": "application/json" },
+ body: JSON.stringify({ url: trimmed }),
+ });
+ const data = await res.json();
+ if (!res.ok || !data?.transcript) {
+ showToast(data?.error || "Could not fetch YouTube captions. Paste the transcript manually.");
+ return;
+ }
+
+ setNaturalRule(data.transcript);
+ handleParseNaturalRule(data.transcript);
+
+ // Also forward to /api/parse-strategy so signed-in users get full AI extraction
+ const aiRes = await fetch("/api/parse-strategy", {
+ method: "POST",
+ headers: { "Content-Type": "application/json" },
+ body: JSON.stringify({ prompt: data.transcript, url: trimmed }),
+ });
+ if (aiRes.ok) {
+ const aiData = await aiRes.json();
+ if (aiData?.strategy?.name) {
+ setCustomRobotName(aiData.strategy.name);
+ }
+ if (aiData?.strategy?.timeframe) {
+ setTimeframe(aiData.strategy.timeframe);
+ }
+ showToast(data.title ? `Extracted rules from "${data.title}"` : "Extracted rules from YouTube transcript");
+ } else {
+ showToast("Loaded YouTube transcript and updated rules locally.");
+ }
+ } catch {
+ showToast("Network error while fetching YouTube transcript.");
+ }
  };
 
- const handleParseNaturalRule = () => {
- const lower = naturalRule.toLowerCase();
+ const handleParseNaturalRule = (overrideText?: string) => {
+ const sourceText = overrideText ?? naturalRule;
+ const lower = sourceText.toLowerCase();
  if (lower.includes("gold") || lower.includes("xau")) setMarketId("gold");
  else if (lower.includes("forex") || lower.includes("eur")) setMarketId("forex");
  else if (lower.includes("crypto") || lower.includes("btc")) setMarketId("crypto");
  else if (lower.includes("stock") || lower.includes("nvda")) setMarketId("stocks");
  else if (lower.includes("nas") || lower.includes("index")) setMarketId("indices");
 
- const tfMatch = naturalRule.match(/\b(M5|M15|M30|H1|H4|D1)\b/i);
+ const tfMatch = sourceText.match(/\b(M5|M15|M30|H1|H4|D1)\b/i);
  if (tfMatch) setTimeframe(tfMatch[1].toUpperCase());
 
  if (lower.includes("rsi") || lower.includes("reversal")) {
  setLogicEngine("rsi");
  setStyleId("reversal");
- const rsiMatch = naturalRule.match(/rsi\s*\(?\s*(\d{1,2})\s*\)?/i);
+ const rsiMatch = sourceText.match(/rsi\s*\(?\s*(\d{1,2})\s*\)?/i);
  if (rsiMatch) setRsiPeriod(Math.max(5, Math.min(50, Number(rsiMatch[1]))));
  } else {
  setLogicEngine("ema");
  setStyleId("trend");
- const maMatches = [...naturalRule.matchAll(/(?:\b(?:ema|sma|wma|ma)\s*\(?\s*(\d{1,3})\s*\)?|\b(\d{1,3})\s*(?:ema|sma|wma|ma)\b)/gi)]
+ const maMatches = [...sourceText.matchAll(/(?:\b(?:ema|sma|wma|ma)\s*\(?\s*(\d{1,3})\s*\)?|\b(\d{1,3})\s*(?:ema|sma|wma|ma)\b)/gi)]
  .map((m) => Number(m[1] || m[2]))
  .filter((n) => Number.isFinite(n) && n >= 2 && n <= 300);
 
- const slashOrCrossMatch = naturalRule.match(/(\d{1,3})\s*(?:ema|sma|wma|ma)?\s*(?:crosses|\/|and|,)\s*(?:above|below|over|under)?\s*(?:ema|sma|wma|ma)?\s*\(?\s*(\d{1,3})/i);
+ const slashOrCrossMatch = sourceText.match(/(\d{1,3})\s*(?:ema|sma|wma|ma)?\s*(?:crosses|\/|and|,)\s*(?:above|below|over|under)?\s*(?:ema|sma|wma|ma)?\s*\(?\s*(\d{1,3})/i);
 
  if (maMatches.length >= 2) {
  setFastPeriod(Math.min(maMatches[0], maMatches[1]));
@@ -386,10 +432,10 @@ export default function TradeaiWorkSpaceStudio() {
  }
  }
 
- const atrMatch = naturalRule.match(/atr(?:\(\d+\))?\s*(?:is\s*)?(?:above|>)\s*(\d+(?:\.\d+)?)/i);
+ const atrMatch = sourceText.match(/atr(?:\(\d+\))?\s*(?:is\s*)?(?:above|>)\s*(\d+(?:\.\d+)?)/i);
  if (atrMatch) setAtrThreshold(Number(atrMatch[1]));
 
- const ddMatch = naturalRule.match(/(\d{1,2})\s*%\s*(?:drawdown|alert)/i) || naturalRule.match(/alert\s*(?:at)?\s*(\d{1,2})\s*%/i);
+ const ddMatch = sourceText.match(/(\d{1,2})\s*%\s*(?:drawdown|alert)/i) || sourceText.match(/alert\s*(?:at)?\s*(\d{1,2})\s*%/i);
  if (ddMatch) setDrawdownPct(Math.max(1, Math.min(15, Number(ddMatch[1]))));
 
  showToast("Parsed & updated visual strategy nodes");
@@ -1484,7 +1530,7 @@ export default function TradeaiWorkSpaceStudio() {
  />
  <button
  type="button"
- onClick={handleParseNaturalRule}
+ onClick={() => handleParseNaturalRule()}
  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 via-cyan-500 to-emerald-400 hover:brightness-110 text-slate-950 font-bold text-xs whitespace-nowrap shadow-[0_0_16px_rgba(34,211,238,0.25)] transition-all"
  >
  Interpret &amp; Update Nodes
