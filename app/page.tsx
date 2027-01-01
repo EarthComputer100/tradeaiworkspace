@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { RegionalSelectorModal } from "@/components/workspace/RegionalSelectorModal";
 
@@ -379,10 +379,18 @@ export default function TradeaiWorkSpaceStudio() {
  } else {
  setLogicEngine("ema");
  setStyleId("trend");
- const emaMatch = naturalRule.match(/(\d{1,3})\s*(?:ema)?\s*(?:crosses|\/)\s*(?:above)?\s*(\d{1,3})/i);
- if (emaMatch) {
- const a = Number(emaMatch[1]);
- const b = Number(emaMatch[2]);
+ const maMatches = [...naturalRule.matchAll(/(?:\b(?:ema|sma|wma|ma)\s*\(?\s*(\d{1,3})\s*\)?|\b(\d{1,3})\s*(?:ema|sma|wma|ma)\b)/gi)]
+ .map((m) => Number(m[1] || m[2]))
+ .filter((n) => Number.isFinite(n) && n >= 2 && n <= 300);
+
+ const slashOrCrossMatch = naturalRule.match(/(\d{1,3})\s*(?:ema|sma|wma|ma)?\s*(?:crosses|\/|and|,)\s*(?:above|below|over|under)?\s*(?:ema|sma|wma|ma)?\s*\(?\s*(\d{1,3})/i);
+
+ if (maMatches.length >= 2) {
+ setFastPeriod(Math.min(maMatches[0], maMatches[1]));
+ setSlowPeriod(Math.max(maMatches[0], maMatches[1]));
+ } else if (slashOrCrossMatch) {
+ const a = Number(slashOrCrossMatch[1]);
+ const b = Number(slashOrCrossMatch[2]);
  setFastPeriod(Math.min(a, b));
  setSlowPeriod(Math.max(a, b));
  }
