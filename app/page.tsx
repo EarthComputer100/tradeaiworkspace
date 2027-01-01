@@ -337,63 +337,56 @@ export default function TradeaiWorkSpaceStudio() {
  showToast(`Loaded "${customRobotName || "TradeAI_Strategy"}" preset`);
  };
 
- const handleUrlExtract = async (raw: string) => {
+ const handleUrlExtract = (raw: string) => {
  const trimmed = raw.trim();
  if (!trimmed) {
  showToast("Paste a YouTube link or strategy description to extract rules.");
  return;
  }
 
- const isUrl = /^https?:\/\//i.test(trimmed);
- if (!isUrl) {
+ const lower = trimmed.toLowerCase();
+
+ // Built-in interactive demo examples on the home page
+ if (lower.includes("xauusd-9ema-strategy")) {
+ const sample = "Buy Gold on H1 when 9 EMA crosses above 21 EMA and ATR(14) is above 2.25, alert at 4% drawdown";
+ setMarketId("gold");
+ setCustomRobotName("Gold 9/21 EMA Demo_v1");
+ setNaturalRule(sample);
+ handleParseNaturalRule(sample);
+ setWizardStep(5);
+ showToast("Loaded YouTube example into Strategy X-Ray");
+ return;
+ }
+
+ if (lower.includes("9klmp2-liquidity")) {
+ const sample = "Buy Gold on H2 when SMA 20 crosses above SMA 50 and ATR(14) is above 2.5, alert at 3% drawdown";
+ setMarketId("gold");
+ setCustomRobotName("XAUUSD Liquidity Demo_v1");
+ setNaturalRule(sample);
+ handleParseNaturalRule(sample);
+ setWizardStep(5);
+ showToast("Loaded TradingView example into Strategy X-Ray");
+ return;
+ }
+
+ if (lower.includes("ema-atr-guard")) {
+ const sample = "Buy Gold on H1 when EMA 12 crosses above EMA 26 and ATR(14) is above 2.0, alert at 2% drawdown";
+ setMarketId("gold");
+ setCustomRobotName("MQL5 ATR Guard Demo_v1");
+ setNaturalRule(sample);
+ handleParseNaturalRule(sample);
+ setWizardStep(5);
+ showToast("Loaded MQL5 example into Strategy X-Ray");
+ return;
+ }
+
+ if (/^https?:\/\//i.test(trimmed)) {
+ showToast("Direct scraping isn't enabled for custom links yet. Copy the video transcript or rules and paste them into the Plain English box below.");
+ return;
+ }
+
  setNaturalRule(trimmed);
  handleParseNaturalRule(trimmed);
- return;
- }
-
- const isYouTube = /(?:youtube\.com\/watch\?.*?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)/i.test(trimmed);
- if (!isYouTube) {
- showToast("Only YouTube links are supported for auto-transcript right now. Paste strategy text directly into the box.");
- return;
- }
-
- showToast("Fetching YouTube transcript...");
- try {
- const res = await fetch("/api/youtube-transcript", {
- method: "POST",
- headers: { "Content-Type": "application/json" },
- body: JSON.stringify({ url: trimmed }),
- });
- const data = await res.json();
- if (!res.ok || !data?.transcript) {
- showToast(data?.error || "Could not fetch YouTube captions. Paste the transcript manually.");
- return;
- }
-
- setNaturalRule(data.transcript);
- handleParseNaturalRule(data.transcript);
-
- // Also forward to /api/parse-strategy so signed-in users get full AI extraction
- const aiRes = await fetch("/api/parse-strategy", {
- method: "POST",
- headers: { "Content-Type": "application/json" },
- body: JSON.stringify({ prompt: data.transcript, url: trimmed }),
- });
- if (aiRes.ok) {
- const aiData = await aiRes.json();
- if (aiData?.strategy?.name) {
- setCustomRobotName(aiData.strategy.name);
- }
- if (aiData?.strategy?.timeframe) {
- setTimeframe(aiData.strategy.timeframe);
- }
- showToast(data.title ? `Extracted rules from "${data.title}"` : "Extracted rules from YouTube transcript");
- } else {
- showToast("Loaded YouTube transcript and updated rules locally.");
- }
- } catch {
- showToast("Network error while fetching YouTube transcript.");
- }
  };
 
  const handleParseNaturalRule = (overrideText?: string) => {
