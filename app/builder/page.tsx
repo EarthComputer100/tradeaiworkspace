@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -42,7 +42,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 export default function BuilderPage() {
- return <Suspense fallback={<p>Loading builder…</p>}><BuilderRoute /></Suspense>;
+ return <Suspense fallback={<p>Loading builderโ€ฆ</p>}><BuilderRoute /></Suspense>;
 }
 
 function BuilderRoute() {
@@ -84,8 +84,8 @@ function SavedBuilder({ id }: { id: string }) {
  }, [id]);
  if (status === "ready") return <BuilderWorkspacePage saved/>;
  return <main className="min-h-screen bg-slate-950 p-10 text-slate-100">
-   <Link href="/workspace" className="text-teal-300">← Dashboard</Link>
-   <p role="status" className="mt-6">{status === "loading" ? "Loading strategy…" : "Unable to open this strategy. Check your account or return to your library."}</p>
+   <Link href="/workspace" className="text-teal-300">โ Dashboard</Link>
+   <p role="status" className="mt-6">{status === "loading" ? "Loading strategyโ€ฆ" : "Unable to open this strategy. Check your account or return to your library."}</p>
  </main>;
 }
 
@@ -128,7 +128,7 @@ function BuilderWorkspacePage({saved = false}: {saved?: boolean}) {
      if (stale) return;
      const tier = !error && data ? data.tier : "free";
      useBuilderStore.setState({
-       subscriptionTier: tier === "starter_9" ? "assisted_9" :
+       subscriptionTier: tier === "starter_9" ? "starter_9" :
          tier === "pro_29" || tier === "advanced_99" ? tier : "free",
        creditsBalance: !error && data ? data.monthly + data.topup : 0,
      });

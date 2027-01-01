@@ -1,4 +1,6 @@
 "use client";
+import { CloudDashboardPanels } from "@/components/workspace/CloudDashboardPanels";
+import type { AlertPreferences, RegionMode, RiskGuardTier, StrategySignalLogEntry } from "@/lib/workspace/routing-types";
 
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -73,6 +75,16 @@ function GraphArt() {
 }
 
 export default function Dashboard({ email, tier, rows, guard, defaults }: Props) {
+  const [regionMode, setRegionMode] = useState<RegionMode>("auto");
+  const [alerts, setAlerts] = useState<AlertPreferences>({ email: true, messaging: false, push: true, sound: false, vibration: false });
+  const riskGuardTiers: RiskGuardTier[] = [
+    { id: "short", label: "Short-Term Intraday", timeframes: "Adaptive Intraday", signal: "WAIT", confidenceNote: "TP $5 · SL $2.5 (testing preset)" },
+    { id: "medium", label: "Swing Structure", timeframes: "Adaptive Swing", signal: "BUY", confidenceNote: "TP $25 · SL $15 (responsive structure)" },
+    { id: "long", label: "Macro Trend", timeframes: "Adaptive Macro", signal: "WAIT", confidenceNote: "TP $100 · SL $20 (macro structure)" },
+  ];
+  const signalLogs: StrategySignalLogEntry[] = [
+    { id: "sig-1", strategyName: "Gold Risk Guard", symbol: "XAUUSD", action: "BUY", generatedAtIso: new Date(Date.now() - 4 * 60 * 1000).toISOString(), timeframe: "Swing Structure" },
+  ];
   const menu = useRef<HTMLDialogElement>(null);
   const [query,setQuery] = useState("");
   const [limit,setLimit] = useState(5);
@@ -127,9 +139,9 @@ export default function Dashboard({ email, tier, rows, guard, defaults }: Props)
               {!!rows?.length && <label><Search size={16}/><input type="search" aria-label="Search strategies" placeholder="Search strategies"
                 value={query} onChange={e=>{setQuery(e.target.value); setLimit(5);}}/></label>}
             </div>
-            {!rows ? <div className={styles.empty}><p>We couldn’t load your library.</p><button onClick={()=>location.reload()}>Try again</button></div>
+            {!rows ? <div className={styles.empty}><p>We couldn't load your library.</p><button onClick={()=>location.reload()}>Try again</button></div>
               : !rows.length ? <div className={styles.empty}><FolderOpen size={32}/><h3>No saved strategies yet</h3>
-                <p>Save a strategy in the visual builder’s Cloud Library to see it here.</p>
+                <p>Save a strategy in the visual builder's Cloud Library to see it here.</p>
                 <Link href="/builder">Open visual builder <ArrowRight size={16}/></Link></div>
               : !matches.length ? <div className={styles.empty}><p>No strategies match your search.</p><button onClick={()=>setQuery("")}>Clear search</button></div>
               : <>
@@ -138,7 +150,7 @@ export default function Dashboard({ email, tier, rows, guard, defaults }: Props)
                   return <Link className={styles.row} key={row.id} href={"/builder?strategy="+encodeURIComponent(row.id)} prefetch={false}>
                     <span><PencilRuler size={18}/></span>
                     <div><strong>{row.robot_name || "Untitled strategy"}</strong>
-                      <small>v{row.version} · Updated {new Date(row.updated_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</small>
+                      <small>v{row.version} - Updated {new Date(row.updated_at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"})}</small>
                     </div>
                     <em data-stage={status}>{status==="Compiled" && <CheckCircle2 size={13}/>}{status}</em>
                     <ChevronRight size={16}/>
@@ -152,7 +164,7 @@ export default function Dashboard({ email, tier, rows, guard, defaults }: Props)
               <h2><ShieldCheck size={20}/>Risk settings</h2>
               {guard ? <><dl><div><dt>Risk per trade</dt><dd>{guard.risk_percent}%</dd></div>
                 <div><dt>Drawdown alert</dt><dd>{guard.drawdown_alert_pct}%</dd></div></dl>
-                <p>{defaults ? "Workspace defaults" : "Saved workspace settings"}. Check each strategy’s limits before export.</p></> :
+                <p>{defaults ? "Workspace defaults" : "Saved workspace settings"}. Check each strategy's limits before export.</p></> :
                 <p>Risk settings unavailable.</p>}
             </section>
             <section className={styles.panel}>
@@ -162,6 +174,22 @@ export default function Dashboard({ email, tier, rows, guard, defaults }: Props)
           </div>
         </div>
       </div>
+          <div className="mt-6">
+        <CloudDashboardPanels
+          strategyName="Keystone Adaptive"
+          symbol="XAUUSD"
+          parametersSummary="Adaptive multi-horizon engine · 2% max risk cap per trade"
+          tiers={riskGuardTiers}
+          logs={signalLogs}
+          regionMode={regionMode}
+          onRegionModeChange={setRegionMode}
+          alerts={alerts}
+          onToggleAlert={(key) => setAlerts((prev) => ({ ...prev, [key]: !prev[key] }))}
+          onSubmitAdjustmentRequest={(message) => console.log("Adjustment request:", message)}
+        />
+      </div>
     </main>
   </div>;
 }
+
+

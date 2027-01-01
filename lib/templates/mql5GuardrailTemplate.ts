@@ -37,9 +37,9 @@ input string          InpVpsRoutingMode      = "demo_default"; // "demo_default"
 
 //--- 1D / 4H / 1H Trend, Momentum & Normal-Distribution Inputs
 input int             InpRsiPeriod           = 7;           // RSI(7) period across D1, H4, H1
-input int             InpAdxPeriod           = 7;           // ADX(7) period across H4 & H1
-input double          InpAdxH4Min            = 35.0;        // 4H ADX(7) minimum threshold
-input double          InpAdxH1Min            = 50.0;        // 1H ADX(7) minimum threshold
+input int             InpAdxPeriod           = 7;           // volatility filter period across H4 & H1
+input double          InpAdxH4Min            = 35.0;        // 4H volatility filter minimum threshold
+input double          InpAdxH1Min            = 50.0;        // 1H volatility filter minimum threshold
 input int             InpNormLookback        = 50;          // Rolling normal-distribution lookback (bars)
 input double          InpMaxSigmaBand        = 2.0;         // Normal-distribution sigma threshold (+/-)
 

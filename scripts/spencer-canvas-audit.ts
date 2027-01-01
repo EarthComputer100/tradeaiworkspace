@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { compileStrategyGraph } from '../lib/compiler/generate-code';
 import {
   generatePassportId,
@@ -7,7 +7,7 @@ import {
 import { evaluateFundingReadiness } from '../lib/funding/prop-rules';
 import { hasTierAccess } from '../lib/billing/tier-gating';
 
-console.log('=== SERGEANT SPENCER · STRATEGY CANVAS & ENGINE AUDIT ===\n');
+console.log('=== SERGEANT SPENCER ยท STRATEGY CANVAS & ENGINE AUDIT ===\n');
 
 // TEST 1: Multi-Timeframe Compilation & Non-Custodial Guardrail (1%-15% Alert-Only)
 const sampleNodes = [
@@ -119,8 +119,8 @@ console.log('[PASS] Test 4: Funding Readiness Lab FTMO 1-Step breach detection v
 // TEST 5: Builder 4-Tier Feature Gating Matrix
 assert.equal(hasTierAccess('free', 'code_export', 0).allowed, true, 'Free tier allows 1 trial export');
 assert.equal(hasTierAccess('free', 'code_export', 1).allowed, false, 'Free tier blocks 2nd export');
-assert.equal(hasTierAccess('assisted_9', 'ai_wizard').allowed, true, '$9 tier unlocks Guided Wizard');
-assert.equal(hasTierAccess('assisted_9', 'mt5_passport_verification').allowed, false, '$9 tier gates MT5 Passport Verification');
+assert.equal(hasTierAccess('starter_9', 'ai_wizard').allowed, true, '$9 tier unlocks Guided Wizard');
+assert.equal(hasTierAccess('starter_9', 'mt5_passport_verification').allowed, false, '$9 tier gates MT5 Passport Verification');
 assert.equal(hasTierAccess('pro_29', 'mt5_passport_verification').allowed, true, '$29 tier unlocks MT5 Passport Verification');
 assert.equal(hasTierAccess('pro_29', 'funding_readiness_lab').allowed, false, '$29 tier gates Funding Readiness Lab');
 assert.equal(hasTierAccess('advanced_99', 'funding_readiness_lab').allowed, true, '$99 tier unlocks Funding Readiness Lab');

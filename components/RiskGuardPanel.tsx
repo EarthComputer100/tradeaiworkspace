@@ -229,14 +229,14 @@ export function RiskGuardPanel({
         </div>
       </div>
 
-      {/* AI DETECT: 3 GOLD MACD STRATEGIES */}
+      {/* AI DETECT: 3 GOLD AI STRATEGIES */}
       <div className="rounded-xl border border-sky-500/30 bg-[#0b1220] p-4 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold tracking-wider text-sky-400">
-            GOLD MACD &amp; TIMEFRAME (AI DETECT)
+            GOLD AI &amp; TIMEFRAME (AI DETECT)
           </span>
           <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-semibold">
-            MACD 12/26/9
+            AI Engine
           </span>
         </div>
 
@@ -315,3 +315,6 @@ export function RiskGuardPanel({
     </div>
   );
 }
+
+
+

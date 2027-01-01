@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { SafetyComplianceControls, type ManagedRobot } from "@/components/admin/SafetyComplianceControls";
 import { createClient } from "@/utils/supabase/client";
 import {
   ShieldCheck,
@@ -98,7 +99,7 @@ const DEFAULT_TOGGLES: SystemToggle[] = [
 const RUNBOOK_ITEMS = [
   {
     title: "Fix Windows PowerShell UTF-8 Mojibake (Garbled Dashes / Checkmarks)",
-    symptom: "Em-dashes (—) or checkmarks (✓) render as Thai/Latin characters (· or ·",
+    symptom: "Em-dashes (โ€”) or checkmarks (โ“) render as Thai/Latin characters (ยท or ยท",
     fixCommand: `$file = "app\\pricing\\page.tsx"
 $text = [System.IO.File]::ReadAllText($file, [System.Text.Encoding]::UTF8)
 [System.IO.File]::WriteAllText($file, $text, (New-Object System.Text.UTF8Encoding($false)))`,
@@ -124,6 +125,15 @@ npm run dev`,
 ];
 
 export default function OperationsControlCenter() {
+    const [luckyDrawWinner, setLuckyDrawWinner] = useState<string | null>(null);
+  const runLuckyDraw = () => {
+    const eligible = ["trader_alex (Rank #4)", "gold_bot_99 (Rank #5)", "quant_th (Rank #7)", "fx_mql5 (Rank #9)"];
+    const pick = eligible[Math.floor(Math.random() * eligible.length)];
+    setLuckyDrawWinner(pick);
+  };
+  const [safetyRobots, setSafetyRobots] = useState<ManagedRobot[]>([
+    { id: "bot-001", userEmail: "trader@example.com", robotName: "Keystone Aurum v2", symbol: "XAUUSD", strategySummary: "H2 structure / H1 entry · MACD + ATR", status: "active", riskCapPct: 2 },
+  ]);
   const supabase = useMemo(() => createClient(), []);
   const [activeTab, setActiveTab] = useState<TabId>("controls");
   const [toggles, setToggles] = useState<SystemToggle[]>(DEFAULT_TOGGLES);
@@ -228,7 +238,7 @@ export default function OperationsControlCenter() {
           <div>
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1">
               <Server className="w-4 h-4" />
-              <span>TradeaiWorkSpace · Backend Operations &amp; Financial Command</span>
+              <span>TradeaiWorkSpace ยท Backend Operations &amp; Financial Command</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-white">
               System Control Center &amp; Operations Manual
@@ -349,7 +359,7 @@ export default function OperationsControlCenter() {
                             : "text-slate-500"
                         }`}
                       >
-                        {item.enabled ? "● ENABLED" : "○ DISABLED"}
+                        {item.enabled ? "โ— ENABLED" : "โ— DISABLED"}
                       </span>
                     </div>
                   </div>
@@ -495,7 +505,7 @@ export default function OperationsControlCenter() {
                       VAT/GST/Sales Tax before payout, keeping Thai &amp; overseas compliance clean.
                     </li>
                     <li>
-                      <strong>Non-Expiring Credits:</strong> Keep at least 25–30% of top-up revenue
+                      <strong>Non-Expiring Credits:</strong> Keep at least 25โ€“30% of top-up revenue
                       in reserve to cover future LLM Strategy Reader token usage.
                     </li>
                     <li>
@@ -566,14 +576,14 @@ export default function OperationsControlCenter() {
               <ul className="space-y-3 text-xs text-slate-300">
                 <li className="p-3 rounded-xl bg-slate-950 border border-slate-800">
                   <strong className="text-emerald-400 block mb-0.5">
-                    Weekly · Webhook &amp; Credit Ledger Audit
+                    Weekly ยท Webhook &amp; Credit Ledger Audit
                   </strong>
-                  Verify zero failed deliveries in Paddle Developer Tools → Notifications and confirm{" "}
+                  Verify zero failed deliveries in Paddle Developer Tools โ’ Notifications and confirm{" "}
                   <code className="text-slate-200">credit_ledger</code> balances match active users.
                 </li>
                 <li className="p-3 rounded-xl bg-slate-950 border border-slate-800">
                   <strong className="text-emerald-400 block mb-0.5">
-                    Bi-Weekly · Compiler &amp; Risk Guard Regression Test
+                    Bi-Weekly ยท Compiler &amp; Risk Guard Regression Test
                   </strong>
                   Export one sample <code className="text-slate-200">.mq5</code> and{" "}
                   <code className="text-slate-200">.pine</code> strategy with all 4 Pre-Flight Risk
@@ -581,7 +591,7 @@ export default function OperationsControlCenter() {
                 </li>
                 <li className="p-3 rounded-xl bg-slate-950 border border-slate-800">
                   <strong className="text-emerald-400 block mb-0.5">
-                    Monthly · Vercel, Supabase &amp; LLM Token Review
+                    Monthly ยท Vercel, Supabase &amp; LLM Token Review
                   </strong>
                   Compare monthly LLM Strategy Reader token spend against Workspace Credit pack
                   redemptions and adjust credit costs per parse if needed.
@@ -621,7 +631,50 @@ export default function OperationsControlCenter() {
             </div>
           </section>
         )}
+                      <section className="mt-6 rounded-xl border border-amber-500/30 bg-slate-950 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-semibold text-white">Robot Development Robot Development Robot Development Arena Lucky Draw (Outside Top 3)</h3>
+              <p className="text-xs text-slate-400">
+                Picks a random eligible participant ranked #4 or below for non-cash platform rewards (Workspace Credits or 1-month Cloud VPS).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={runLuckyDraw}
+              className="rounded-lg bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-amber-300"
+            >
+              Run Lucky Draw
+            </button>
+          </div>
+          {luckyDrawWinner && (
+            <div className="mt-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+              Winner selected: <strong className="text-white">{luckyDrawWinner}</strong>
+            </div>
+          )}
+        </section>
+
+        <section className="mt-6">
+          <SafetyComplianceControls
+            robots={safetyRobots}
+            onPauseRobot={(robotId, reason) => {
+              console.log("Paused:", robotId, reason);
+              setSafetyRobots((prev) => prev.map((r) => (r.id === robotId ? { ...r, status: "paused_safety" } : r)));
+            }}
+            onResumeRobot={(robotId) => {
+              setSafetyRobots((prev) => prev.map((r) => (r.id === robotId ? { ...r, status: "active" } : r)));
+            }}
+            onAdjustRiskCap={(robotId, newCapPct, note) => {
+              console.log("Adjusted cap:", robotId, newCapPct, note);
+              setSafetyRobots((prev) => prev.map((r) => (r.id === robotId ? { ...r, riskCapPct: newCapPct } : r)));
+            }}
+          />
+        </section>
       </div>
     </div>
   );
 }
+
+
+
+

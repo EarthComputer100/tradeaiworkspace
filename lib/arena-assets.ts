@@ -1,4 +1,4 @@
-﻿export type AssetCategory = "Metals" | "Forex" | "Indices" | "Crypto";
+export type AssetCategory = "Metals" | "Forex" | "Indices" | "Crypto";
 
 export interface FavoriteAssetItem {
   symbol: string;
@@ -9,7 +9,7 @@ export interface FavoriteAssetItem {
 }
 
 export const TOP_10_FAVORITE_ASSETS: FavoriteAssetItem[] = [
-  { symbol: "XAUUSD", name: "Gold / US Dollar", category: "Metals", note: "Core Arena asset • M30/M10, H2/H1, H4/H1", sampleVotes: 84 },
+  { symbol: "XAUUSD", name: "Gold / US Dollar", category: "Metals", note: "Core Arena asset • Daily, 1-3 days, 1-7 days", sampleVotes: 84 },
   { symbol: "EURUSD", name: "Euro / US Dollar", category: "Forex", note: "Highest global FX liquidity • London/NY", sampleVotes: 62 },
   { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "Forex", note: "Active London/NY volatility", sampleVotes: 51 },
   { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "Forex", note: "Key Asia/Tokyo session anchor", sampleVotes: 47 },

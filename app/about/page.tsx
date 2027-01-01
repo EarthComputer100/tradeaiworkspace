@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
@@ -31,7 +31,7 @@ export default function AboutPage() {
             </p>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-[#3b3832]">
               <li>
-                <strong className="font-medium text-[#141311]">Visual Strategy Canvas &amp; Guided Wizard:</strong> Build structured strategy logic using node-based workflows and standard technical indicators (EMA, RSI, Bollinger Bands, ADX, Ichimoku, ATR).
+                <strong className="font-medium text-[#141311]">Visual Strategy Canvas &amp; Guided Wizard:</strong> Build structured strategy logic using node-based workflows and standard technical indicators (EMA, RSI, Bollinger Bands, Volatility Filter, Ichimoku, ATR).
               </li>
               <li>
                 <strong className="font-medium text-[#141311]">Deterministic MQL5 &amp; Pine Script v6 Compilers:</strong> Export standalone source and compiled files (<code className="rounded bg-[#f0ece1] px-1.5 py-0.5 text-xs">.mq5</code>, <code className="rounded bg-[#f0ece1] px-1.5 py-0.5 text-xs">.ex5</code>, and <code className="rounded bg-[#f0ece1] px-1.5 py-0.5 text-xs">.pine</code>) designed for local execution on MetaTrader 5 or TradingView.

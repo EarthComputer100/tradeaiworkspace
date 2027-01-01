@@ -1,4 +1,4 @@
-export type SubscriptionTierId = 'free' | 'assisted_9' | 'pro_29' | 'advanced_99';
+﻿export type SubscriptionTierId = 'free' | 'starter_9' | 'pro_29' | 'advanced_99';
 
 export type GatedFeatureKey =
  | 'ai_wizard'
@@ -26,26 +26,26 @@ export const SUBSCRIPTION_TIERS: Record<SubscriptionTierId, TierSpec> = {
  name: 'Free Explorer',
  priceMonthlyUsd: 0,
  includedCredits: 15,
- maxExportsPerMonth: 1,
+ maxExportsPerMonth: 0,
  badgeColor: '#94A3B8',
  tagline: 'Discover, build on the visual canvas, and validate strategy logic.',
  highlights: [
  'Visual Strategy Canvas & Starter Templates',
  'Deterministic 4-Pillar Strategy Intelligence Report',
  'Strategy Passport (TAW-XXXXXX) creation',
- '1 builder download per month after sign-in',
+ 'Preview only — upgrade or use workspace credits to export',
  ],
  features: {
  ai_wizard: false,
  ai_reader: false,
- code_export: true,
+ code_export: false,
  unlimited_exports: false,
  mt5_passport_verification: false,
  funding_readiness_lab: false,
  },
  },
- assisted_9: {
- id: 'assisted_9',
+ starter_9: {
+ id: 'starter_9',
  name: 'Starter',
  priceMonthlyUsd: 9,
  includedCredits: 120,
@@ -128,7 +128,7 @@ export function hasTierAccess(
  }
  return {
  allowed: false,
- requiredTier: currentTier === 'free' ? 'assisted_9' : 'pro_29',
+ requiredTier: currentTier === 'free' ? 'starter_9' : 'pro_29',
  reason: `You have used ${exportsUsed}/${spec.maxExportsPerMonth} monthly exports on ${spec.name}.`,
  };
  }
@@ -142,7 +142,7 @@ export function hasTierAccess(
  ? 'advanced_99'
  : feature === 'mt5_passport_verification' || feature === 'unlimited_exports'
  ? 'pro_29'
- : 'assisted_9';
+ : 'starter_9';
 
  return {
  allowed: false,
@@ -155,6 +155,7 @@ export function resolveTierFromStripePriceId(priceId: string | null | undefined)
  if (!priceId) return 'free';
  if (priceId === process.env.STRIPE_PRICE_ADVANCED_99) return 'advanced_99';
  if (priceId === process.env.STRIPE_PRICE_PRO_29) return 'pro_29';
- if (priceId === process.env.STRIPE_PRICE_ASSISTED_9) return 'assisted_9';
+ if (priceId === process.env.STRIPE_PRICE_ASSISTED_9) return 'starter_9';
  return 'free';
 }
+

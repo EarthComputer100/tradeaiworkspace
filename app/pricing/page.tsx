@@ -5,6 +5,37 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { PaddleCheckoutButton } from "@/components/PaddleCheckoutButton";
 
+const ADD_ONS = [
+  {
+    name: "Managed Cloud VPS",
+    price: "$19",
+    period: "/month",
+    badge: "Includes Gold Risk Guard",
+    description: "24/7 managed cloud execution for your compiled strategies without leaving a home PC running.",
+    priceId: process.env.NEXT_PUBLIC_PADDLE_PRICE_CLOUD_VPS,
+    features: [
+      "24/7 managed Cloud VPS instance",
+      "Gold (XAUUSD) Risk Guard included",
+      "3-horizon monitoring (Short-Term Intraday, Swing Structure & Macro Trend)",
+      "Signal Execution Log & canvas alert toggles",
+    ],
+  },
+  {
+    name: "Gold (XAUUSD) Risk Guard",
+    price: "$14.99",
+    period: "/month",
+    badge: "Standalone Add-On",
+    description: "Add the 3-tier Gold Risk Guard dashboard and alerts to strategies running on your own PC.",
+    priceId: process.env.NEXT_PUBLIC_PADDLE_PRICE_RISK_GUARD,
+    features: [
+      "Short-Term Intraday, Swing Structure & Macro Trend presets (with suggested TP/SL)",
+      "WAIT / BUY / SELL status & confidence notes",
+      "Timestamped Signal Execution Log",
+      "Email, Push, Messaging, Sound & Vibration alerts",
+    ],
+  },
+];
+
 const PLANS = [
  {
  name: "Free",
@@ -16,7 +47,7 @@ const PLANS = [
  "Visual React Flow Logic Builder",
  "Plain-English logic summary preview",
  "15 one-time starter workspace credits",
- "1 visual builder download per month after sign-in",
+ "Preview only — upgrade or use workspace credits to export",
  ],
  },
  {
@@ -270,6 +301,59 @@ export default function PricingPage() {
  ))}
  </div>
 
+  <section className="mt-14">
+   <div className="mb-6 text-center">
+     <h2 className="text-2xl font-bold text-white">Hosting &amp; Risk Guard Add-Ons</h2>
+     <p className="mt-1 text-sm text-slate-400">
+       Run 24/7 on a Managed Cloud VPS or add Gold (XAUUSD) Risk Guard to your local PC setup.
+     </p>
+   </div>
+   <div className="grid gap-6 md:grid-cols-2">
+     {ADD_ONS.map((addon) => (
+       <div
+         key={addon.name}
+         className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/60 p-6"
+       >
+         <div>
+           <span className="inline-block rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
+             {addon.badge}
+           </span>
+           <h3 className="mt-3 text-xl font-semibold text-white">{addon.name}</h3>
+           <div className="mt-2 flex items-baseline gap-1">
+             <span className="text-3xl font-bold text-white">{addon.price}</span>
+             <span className="text-sm text-slate-400">{addon.period}</span>
+           </div>
+           <p className="mt-2 text-sm text-slate-400">{addon.description}</p>
+           <ul className="mt-5 space-y-2 text-sm text-slate-300">
+             {addon.features.map((feat) => (
+               <li key={feat} className="flex items-start gap-2">
+                 <span className="text-emerald-400">✓</span>
+                 <span>{feat}</span>
+               </li>
+             ))}
+           </ul>
+         </div>
+         <div className="mt-6">
+           {user && user.email && addon.priceId ? (
+             <PaddleCheckoutButton
+               priceId={addon.priceId}
+               label={`Subscribe to ${addon.name}`}
+               userEmail={user.email}
+             />
+           ) : (
+             <Link
+               href="/login?redirect=/pricing"
+               className="block w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-center text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+             >
+               {addon.priceId ? "Sign In to Subscribe" : "Configure Paddle Price ID"}
+             </Link>
+           )}
+         </div>
+       </div>
+     ))}
+   </div>
+ </section>
+
  <footer className="mt-14 border-t border-slate-800/80 pt-6 text-center text-xs text-slate-500">
  <p>
  Payments, subscriptions, and applicable taxes are processed by{" "}
@@ -281,7 +365,7 @@ export default function PricingPage() {
  Terms of Service
  </Link>{" "}
  ·{" "}
- <Link href="/refund" className="underline hover:text-slate-300">
+ <Link href="/refund-policy" className="underline hover:text-slate-300">
  Refund Policy
  </Link>
  </p>
@@ -290,3 +374,9 @@ export default function PricingPage() {
  </main>
  );
 }
+
+
+
+
+
+

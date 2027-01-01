@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { RiskGuardPanel } from "@/components/RiskGuardPanel";
 import Link from "next/link";
@@ -103,7 +103,7 @@ const displayNodes = nodes.map(node => {
   const guard = guardIds.includes(node.id);
   if (!guard && !exitIds.includes(node.id)) return node;
   const label = guard
-    ? `ADX guard ${riskAversionEnabled ? "ON" : "OFF"} · ${drawdownAlertPct}% drawdown alert only`
+    ? `Volatility guard ${riskAversionEnabled ? "ON" : "OFF"} · ${drawdownAlertPct}% drawdown alert only`
     : `SL ${stopLossPips} pips · TP ${takeProfitPips} pips · ${activeAlertsCount} MT5 alerts`;
   return { ...node, data: { ...node.data, label }, style: guard ? {
     ...node.style, color: riskAversionEnabled ? "#6ee7b7" : "#fcd34d",
@@ -143,7 +143,7 @@ return [
   },
   {
     id: "guardrail",
-    label: riskAversionEnabled ? "ADX guard enabled" : "ADX guard bypassed",
+    label: riskAversionEnabled ? "Volatility guard enabled" : "Volatility guard bypassed",
     done: hasGuardrailNode,
     help: "Click Display on Canvas or Parse Strategy Rules to place the TradeaiWorkSpace Risk Guard node on the canvas.",
   },
@@ -743,7 +743,7 @@ return (
                 : `Trades the ${maType} ${fastMaPeriod}/${slowMaPeriod} crossover on ${symbol} (${selectedTimeframe}).`}{" "}
               <strong>{stopLossPips} pips SL · {takeProfitPips} pips TP.</strong>{" "}
               {riskAversionEnabled
-                ? "New entries require ADX(7) above 35 on H4 and above 50 on H1."
+                ? "New entries require multi-stage volatility confirmation."
                 : "TradeaiWorkSpace Risk Guard is OFF (unfiltered custom signal execution)."}{" "}
               Triggers <strong>{activeAlertsCount} alert channel(s)</strong> if drawdown reaches{" "}
               <strong>{drawdownAlertPct}%</strong> (informational alert only; open positions are never force-closed).
