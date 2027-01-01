@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
+import { BrandHomeBar } from "@/components/BrandHomeBar";
 
 
 const geistSans = Geist({
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {process.env.NEXT_PUBLIC_STAGE === "demo" && <div className="bg-teal-950 px-3 py-1.5 text-center text-xs text-teal-100">Private demo · Sample data only · Payments off · <a className="underline" href="/login">Try the demo account</a></div>}
         {process.env.NEXT_PUBLIC_STAGE === "staging" && <div className="bg-amber-100 p-2 text-center text-xs text-amber-950">Staging · Test accounts only · No live payments</div>}
+        <BrandHomeBar />
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer />
       </body>
