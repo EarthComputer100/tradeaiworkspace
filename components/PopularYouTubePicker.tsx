@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 
 export type PopularVideoStrategy = {
   id: string;
@@ -26,7 +26,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-gold-ema",
     title: "Simple Gold (XAUUSD) 9/21 EMA Trend Strategy",
-    channelLabel: "Popular Beginner Guide",
+    channelLabel: "Popular Beginner Concept",
     duration: "11:42",
     tag: "Most Watched",
     summary: "Follows clear H1 gold trends while skipping flat sideways sessions.",
@@ -45,7 +45,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-rsi-pullback",
     title: "Gold RSI(14) Pullback Entry Without Chasing",
-    channelLabel: "Risk-First Playbook",
+    channelLabel: "Risk-First Concept",
     duration: "09:18",
     tag: "Low Risk",
     summary: "Waits for calm pullbacks into support instead of buying spikes.",
@@ -64,7 +64,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-london-breakout",
     title: "London Session Breakout (EURUSD / GBPUSD)",
-    channelLabel: "Intraday Favorite",
+    channelLabel: "Intraday Concept",
     duration: "14:05",
     tag: "Breakout",
     summary: "Targets crisp momentum expansions right after the London open.",
@@ -83,7 +83,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-macd-momentum",
     title: "Swing Momentum with Default MACD & MA Filter",
-    channelLabel: "Classic Trend",
+    channelLabel: "Classic Trend Concept",
     duration: "16:20",
     tag: "Swing",
     summary: "Filters false signals by aligning MACD shifts with a 20/50 trend baseline.",
@@ -102,7 +102,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-aapl-ema-rsi",
     title: "AAPL 20/50 EMA Pullback & RSI Trend Entry",
-    channelLabel: "Stock Swing Favorite",
+    channelLabel: "Stock Swing Concept",
     duration: "12:14",
     tag: "AAPL · Stock",
     summary: "Tracks steady Apple pullbacks toward the 20 EMA while avoiding choppy earnings gaps.",
@@ -121,7 +121,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-nvda-breakout",
     title: "NVDA Momentum Breakout with Volume Filter",
-    channelLabel: "Tech Momentum",
+    channelLabel: "Tech Momentum Concept",
     duration: "13:28",
     tag: "NVDA · Stock",
     summary: "Focuses on high-volume range breaks in NVIDIA after tight consolidation.",
@@ -140,7 +140,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-tsla-range",
     title: "TSLA Mean Reversion & Oversold RSI Bounce",
-    channelLabel: "Volatility Playbook",
+    channelLabel: "Volatility Concept",
     duration: "10:52",
     tag: "TSLA · Stock",
     summary: "Spots sharp intraday pullbacks in Tesla instead of chasing extended rallies.",
@@ -159,7 +159,7 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   {
     id: "yt-msft-swing",
     title: "MSFT Calm Swing Trend (EMA 12/26 + MACD)",
-    channelLabel: "Blue-Chip Trend",
+    channelLabel: "Blue-Chip Concept",
     duration: "15:06",
     tag: "MSFT · Stock",
     summary: "Built for slower, lower-noise Microsoft swings using classic trend confirmation.",
@@ -178,14 +178,12 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
 ];
 
 function computeScores(video: PopularVideoStrategy, comfortVal: number) {
-  // Map video drawdownPct & style into an approximate 10..95 comfort target
   const baseTarget =
     video.styleId === "breakout" ? 72 : video.styleId === "trend" ? 46 : 30;
   const videoRiskTarget = Math.min(95, Math.max(10, baseTarget + (video.drawdownPct - 4) * 6));
   const distance = Math.abs(comfortVal - videoRiskTarget);
   const riskMatchPct = Math.round(Math.max(52, Math.min(99, 99 - distance * 0.65)));
 
-  // Static rule-clarity score (mirrors Arena clarityScore concept)
   const clarityScore =
     video.drawdownPct <= 3
       ? 95
@@ -211,6 +209,119 @@ function riskLabelFromComfort(comfortVal: number): string {
   return "High Risk";
 }
 
+function clamp(num: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(num)));
+}
+
+function parseUserNotes(notes: string) {
+  const text = notes.trim();
+  if (!text) return null;
+  const lower = text.toLowerCase();
+
+  // Detect market & keyword cues
+  const marketId: PopularVideoStrategy["marketId"] | null =
+    /\b(aapl|apple|nvda|nvidia|tsla|tesla|msft|microsoft|stock|equity)\b/.test(lower)
+      ? "stocks"
+      : /\b(xauusd|xau|gold)\b/.test(lower)
+      ? "gold"
+      : /\b(eurusd|gbpusd|usdjpy|forex|london|session)\b/.test(lower)
+      ? "forex"
+      : /\b(us30|nas100|de40|spx|index|indices|dow)\b/.test(lower)
+      ? "indices"
+      : /\b(btc|eth|crypto|bitcoin)\b/.test(lower)
+      ? "crypto"
+      : null;
+
+  const styleId: PopularVideoStrategy["styleId"] | null =
+    /\b(breakout|break out|orb|range break)\b/.test(lower)
+      ? "breakout"
+      : /\b(pullback|reversal|oversold|mean reversion|bounce|dip)\b/.test(lower)
+      ? "reversal"
+      : /\b(ranging|range|sideways|bollinger)\b/.test(lower)
+      ? "range"
+      : /\b(trend|crossover|cross|ema|sma|macd|swing)\b/.test(lower)
+      ? "trend"
+      : null;
+
+  // Extract explicit MA pair (e.g., "9/21", "EMA 20 and 50", "20/50 EMA")
+  const maMatch =
+    text.match(/\b(\d{1,3})\s*(?:\/|-|and)\s*(\d{1,3})\b/i) ??
+    text.match(/(?:ema|sma|ma)\s*(\d{1,3}).{0,18}(?:ema|sma|ma)\s*(\d{1,3})/i);
+
+  let extractedFast: number | null = null;
+  let extractedSlow: number | null = null;
+  if (maMatch) {
+    const a = clamp(Number(maMatch[1]), 2, 200);
+    const b = clamp(Number(maMatch[2]), 3, 250);
+    if (a !== b) {
+      extractedFast = Math.min(a, b);
+      extractedSlow = Math.max(a, b);
+    }
+  }
+
+  // Extract explicit RSI period (e.g., "RSI 14" or "RSI(10)")
+  const rsiMatch = text.match(/rsi\s*\(?\s*(\d{1,2})\s*\)?/i);
+  const extractedRsi = rsiMatch ? clamp(Number(rsiMatch[1]), 5, 50) : null;
+
+  // Extract explicit drawdown alert percentage (e.g., "3% drawdown" or "drawdown 5%")
+  const ddMatch =
+    text.match(/(\d{1,2})\s*%\s*(?:drawdown|dd|risk|alert|loss)/i) ??
+    text.match(/(?:drawdown|dd|alert)\D{0,12}(\d{1,2})\s*%/i);
+  const extractedDd = ddMatch ? clamp(Number(ddMatch[1]), 1, 15) : null;
+
+  // Find closest curated template by deterministic overlap score
+  let best = POPULAR_STRATEGY_VIDEOS[0];
+  let bestScore = -1;
+
+  for (const tpl of POPULAR_STRATEGY_VIDEOS) {
+    let score = 40;
+    if (marketId && tpl.marketId === marketId) score += 22;
+    if (styleId && tpl.styleId === styleId) score += 18;
+    if (lower.includes("aapl") && tpl.id.includes("aapl")) score += 15;
+    if (lower.includes("nvda") && tpl.id.includes("nvda")) score += 15;
+    if (lower.includes("tsla") && tpl.id.includes("tsla")) score += 15;
+    if (lower.includes("msft") && tpl.id.includes("msft")) score += 15;
+    if (lower.includes("gold") && tpl.marketId === "gold") score += 10;
+    if (lower.includes("rsi") && tpl.plainEnglishRule.toLowerCase().includes("rsi")) score += 6;
+    if (lower.includes("macd") && tpl.plainEnglishRule.toLowerCase().includes("macd")) score += 6;
+    if (extractedFast !== null && extractedSlow !== null) {
+      const dist = Math.abs(tpl.fastPeriod - extractedFast) + Math.abs(tpl.slowPeriod - extractedSlow);
+      score += Math.max(0, 12 - Math.floor(dist / 3));
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = tpl;
+    }
+  }
+
+  const overlapPct = Math.min(98, Math.max(55, bestScore));
+
+  const strategy: PopularVideoStrategy = {
+    ...best,
+    id: `byo-notes-${Date.now()}`,
+    title: `Custom Notes · Matched to ${best.title}`,
+    channelLabel: "User-Supplied Notes",
+    duration: "BYO",
+    tag: "From Your Notes",
+    marketId: marketId ?? best.marketId,
+    styleId: styleId ?? best.styleId,
+    fastPeriod: extractedFast ?? best.fastPeriod,
+    slowPeriod: extractedSlow ?? best.slowPeriod,
+    rsiPeriod: extractedRsi ?? best.rsiPeriod,
+    drawdownPct: extractedDd ?? best.drawdownPct,
+    plainEnglishRule: text,
+  };
+
+  return {
+    strategy,
+    matchedTemplate: best,
+    overlapPct,
+    hasExtractedMa: extractedFast !== null && extractedSlow !== null,
+    hasExtractedRsi: extractedRsi !== null,
+    hasExtractedDd: extractedDd !== null,
+  };
+}
+
 interface PopularYouTubePickerProps {
   comfortVal?: number;
   onSelectVideo: (video: PopularVideoStrategy) => void;
@@ -222,6 +333,9 @@ export function PopularYouTubePicker({
   onSelectVideo,
   onOpenSandbox,
 }: PopularYouTubePickerProps) {
+  const [userNotes, setUserNotes] = useState("");
+  const parsed = useMemo(() => parseUserNotes(userNotes), [userNotes]);
+
   const scoredVideos = [...POPULAR_STRATEGY_VIDEOS]
     .map((video) => ({
       video,
@@ -232,26 +346,27 @@ export function PopularYouTubePicker({
   const activeRiskLabel = riskLabelFromComfort(comfortVal);
 
   return (
-    <section className="rounded-2xl border border-slate-800/90 bg-[#070d19] p-5 sm:p-6 space-y-4">
+    <section className="rounded-2xl border border-slate-800/90 bg-[#070d19] p-5 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-rose-300">
-            ▶ Popular YouTube Strategies
+            ▶ Starter Concept Templates
           </span>
           <h2 className="mt-2 text-lg font-bold text-white">
-            Pick a Popular Video, Then Test in Demo Sandbox
+            Pick a Concept Template or Paste Your Own Notes
           </h2>
           <p className="text-xs text-slate-400">
             Scores correlate rule clarity and risk alignment with your current{" "}
             <span className="font-semibold text-cyan-300">{activeRiskLabel}</span>{" "}
-            comfort setting—not predicted returns.
+            setting—not predicted returns. Inspired by public trading concepts; no creator endorsement implied.
           </p>
         </div>
         <span className="text-[11px] text-slate-500">
-          Sorted by Risk Match · {scoredVideos.length} starter videos
+          {scoredVideos.length} starter templates · Demo-ready
         </span>
       </div>
 
+      {/* Model 1: Curated Concept Cards + Link-Out */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {scoredVideos.map(({ video, riskMatchPct, clarityScore, marketFit }) => {
           const matchColor =
@@ -276,7 +391,6 @@ export function PopularYouTubePicker({
                   </span>
                 </div>
 
-                {/* Risk Match & Clarity Score Row */}
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                   <span className={`rounded border px-1.5 py-0.5 font-semibold ${matchColor}`}>
                     Risk Match: {riskMatchPct}%
@@ -314,7 +428,7 @@ export function PopularYouTubePicker({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-[11px] font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
-                    title="Open video search on YouTube"
+                    title="Open topic search on YouTube"
                   >
                     Watch ↗
                   </a>
@@ -330,6 +444,74 @@ export function PopularYouTubePicker({
             </div>
           );
         })}
+      </div>
+
+      {/* Model 2: BYO Notes / Plain-English Rules (No Scraping) */}
+      <div className="rounded-xl border border-slate-800 bg-[#050912] p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div>
+            <h3 className="text-xs font-bold text-white">
+              Watched another video? Paste your own strategy notes
+            </h3>
+            <p className="text-[11px] text-slate-400">
+              No scraping required—write or paste your plain-English rules and we will map them to the closest starter baseline.
+            </p>
+          </div>
+          <span className="text-[10px] font-mono text-emerald-400">
+            Local parser · Privacy-first
+          </span>
+        </div>
+
+        <textarea
+          value={userNotes}
+          onChange={(e) => setUserNotes(e.target.value)}
+          rows={2}
+          placeholder='Example: "AAPL H1 pullback with 20/50 EMA, RSI 14 recovery, and 3% drawdown alert."'
+          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+        />
+
+        {parsed && (
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 rounded-lg border border-cyan-500/30 bg-cyan-500/10 p-3">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono">
+                <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-semibold text-cyan-200">
+                  Closest template: {parsed.matchedTemplate.tag} ({parsed.overlapPct}% overlap)
+                </span>
+                <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-slate-300">
+                  EMA {parsed.strategy.fastPeriod}/{parsed.strategy.slowPeriod}{" "}
+                  {parsed.hasExtractedMa ? "(from notes)" : "(matched baseline)"}
+                </span>
+                <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-slate-300">
+                  RSI({parsed.strategy.rsiPeriod}){" "}
+                  {parsed.hasExtractedRsi ? "(from notes)" : "(defaulted)"}
+                </span>
+                <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-slate-300">
+                  Alert {parsed.strategy.drawdownPct}%{" "}
+                  {parsed.hasExtractedDd ? "(from notes)" : "(safety baseline)"}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300">
+                Matched to <span className="font-semibold text-white">{parsed.matchedTemplate.title}</span>. You can fine-tune every slider on the Strategy Canvas next.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => onSelectVideo(parsed.strategy)}
+                className="rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-3.5 py-2 text-[11px] font-bold text-slate-950 transition hover:opacity-90"
+              >
+                Load Notes into Canvas →
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectVideo(parsed.matchedTemplate)}
+                className="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-[11px] font-medium text-slate-200 transition hover:border-slate-400 hover:text-white"
+              >
+                Use Template
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
