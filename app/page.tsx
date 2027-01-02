@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PositionDrawdownCalculator } from "@/components/workspace/PositionDrawdownCalculator";
 import { StrategyXRayCard } from "@/components/StrategyXRayCard";
 
 import { RegionalSelectorModal } from "@/components/workspace/RegionalSelectorModal";
@@ -115,6 +116,7 @@ export default function TradeaiWorkSpaceStudio() {
  const rsiOversold = 30;
  const [atrThreshold, setAtrThreshold] = useState(2.25);
  const [drawdownPct, setDrawdownPct] = useState(4);
+  const [calcModalOpen, setCalcModalOpen] = useState(false);
  const [comfortVal, setComfortVal] = useState(45);
  const [naturalRule, setNaturalRule] = useState(
  "Buy Gold on H1 when 9 EMA crosses above 21 EMA and ATR(14) is above 2.25, alert at 4% drawdown"
@@ -2102,7 +2104,55 @@ const handleUrlExtract = (raw: string) => {
  isOpen={isRegionModalOpen}
  onClose={() => setIsRegionModalOpen(false)}
  />
- </main>
+ 
+      {/* Floating Pop-Up Calculator Button */}
+      <button
+        type="button"
+        onClick={() => setCalcModalOpen(true)}
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-cyan-400/50 bg-[#0b1323]/95 px-4 py-2.5 text-xs font-semibold text-cyan-200 shadow-xl backdrop-blur transition hover:bg-cyan-500/20 hover:text-white"
+      >
+        <span>🧮</span>
+        <span>Calculator</span>
+      </button>
+
+      {/* Pop-Up Position & Drawdown Calculator Modal */}
+      {calcModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setCalcModalOpen(false)}
+        >
+          <div
+            className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-700 bg-[#060b14] p-4 sm:p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h2 className="text-sm font-bold text-white">
+                  Position Size &amp; Drawdown Calculator
+                </h2>
+                <p className="text-[11px] text-slate-400">
+                  Quick estimate before sending your robot to a demo account.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCalcModalOpen(false)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-300 hover:border-slate-500 hover:text-white"
+              >
+                Close ✕
+              </button>
+            </div>
+
+            <PositionDrawdownCalculator
+              onSyncToCanvas={() => {
+                setCalcModalOpen(false);
+                showToast("Calculator closed — ready to configure your robot");
+              }}
+            />
+          </div>
+        </div>
+      )}
+</main>
 
  {/* EXPLAIN THIS (?) MODAL */}
  {explainKey && (
