@@ -67,7 +67,22 @@
     const [entries, setEntries] = useState<ArenaLeaderboardEntry[]>(() =>
       buildPeriodEntries("quarter")
     );
+    const [liveRows, setLiveRows] = useState<ArenaLeaderboardEntry[]>([]);
     const [isLiveData, setIsLiveData] = useState(false);
+
+    const mergeWithSimulated = (
+      live: ArenaLeaderboardEntry[],
+      period: LeaderboardPeriod
+    ): ArenaLeaderboardEntry[] => {
+      const sim = buildPeriodEntries(period);
+      if (live.length === 0) return sim;
+      const combined = [...live, ...sim].slice(0, Math.max(10, live.length));
+      return combined.map((row, idx) => ({
+        ...row,
+        rank: idx + 1,
+        badge: badgeForRank(idx + 1),
+      }));
+    };
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -103,7 +118,8 @@
         })
       );
 
-      setEntries(mapped);
+      setLiveRows(mapped);
+      setEntries(mergeWithSimulated(mapped, selectedPeriod));
       setIsLiveData(true);
     }
 
@@ -272,7 +288,7 @@
                 <h2 className="text-lg font-semibold text-white">
                   Founding Leaderboard{" "}
                   <span className="text-xs font-normal text-slate-400">
-                    ({isLiveData ? "Live Supabase" : "Simulated Replay Preview (10)"})
+                    ({isLiveData ? "Live + Replay Preview" : "Simulated Replay Preview (10)"})
                   </span>
                 </h2>
                 <div className="flex items-center gap-2">
@@ -284,9 +300,7 @@
                           type="button"
                           onClick={() => {
                             setSelectedPeriod(period);
-                            if (!isLiveData) {
-                              setEntries(buildPeriodEntries(period));
-                            }
+                            setEntries(mergeWithSimulated(liveRows, period));
                           }}
                           className={`rounded-md px-2.5 py-1 font-medium transition ${
                             selectedPeriod === period
