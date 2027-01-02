@@ -1599,18 +1599,22 @@ const handleUrlExtract = (raw: string) => {
  </div>
  <div className="flex items-center gap-3 flex-1 max-w-xl">
  <span className="text-[11px] font-medium text-emerald-300 whitespace-nowrap"> Protect Me More</span>
- <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider">
-              <span className={comfortVal < 38 ? "text-emerald-400" : "text-slate-500"}>Low Risk</span>
-              <span className={comfortVal >= 38 && comfortVal < 68 ? "text-amber-300" : "text-slate-500"}>Medium Risk</span>
-              <span className={comfortVal >= 68 ? "text-rose-400" : "text-slate-500"}>High Risk</span>
-            </div><input
+ <div className="w-full min-w-[180px] space-y-1">
+              <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider">
+                <span className={comfortVal < 38 ? "text-emerald-400" : "text-slate-500"}>Low Risk</span>
+                <span className={comfortVal >= 38 && comfortVal < 68 ? "text-amber-300" : "text-slate-500"}>Medium Risk</span>
+                <span className={comfortVal >= 68 ? "text-rose-400" : "text-slate-500"}>High Risk</span>
+              </div>
+              <input
  type="range"
  min={10}
  max={95}
  value={comfortVal}
- onChange={(e) => handleComfortChange(Number(e.target.value))}
+ onChange={(e) =>
+ handleComfortChange(Number(e.target.value))}
  className="w-full cursor-pointer accent-cyan-400"
  />
+            </div>
  <span className="text-[11px] font-medium text-amber-300 whitespace-nowrap">More Opportunities </span>
  </div>
  </div>
