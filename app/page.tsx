@@ -13,6 +13,10 @@ import { SubscriptionTierEnum } from "@/lib/schemas/strategyPreset";
 import { generatePineScriptV6 } from "@/lib/compilers/pineScriptGenerator";
 import { generateMql5Code } from "@/lib/compilers/mql5Generator";
 import StrategyCanvas from "@/components/StrategyCanvas";
+import {
+  PopularYouTubePicker,
+  type PopularVideoStrategy,
+} from "@/components/PopularYouTubePicker";
 type SubscriptionTier = z.infer<typeof SubscriptionTierEnum>;
 
 const MARKETS = [
@@ -343,6 +347,25 @@ export default function TradeaiWorkSpaceStudio() {
  const formatSourcePrinciple = (sourceLabel: string, principle: string) => {
   const clean = principle.trim().replace(/\s+/g, " ");
   return `[${sourceLabel}] Principle: ${clean}`;
+};
+
+const handleSelectYouTubeVideo = (video: PopularVideoStrategy) => {
+  setMarketId(video.marketId);
+  setFreqId(video.freqId);
+  setGoalId(video.goalId);
+  setStyleId(video.styleId);
+  setFastPeriod(video.fastPeriod);
+  setSlowPeriod(video.slowPeriod);
+  setRsiPeriod(video.rsiPeriod);
+  setDrawdownPct(video.drawdownPct);
+  setHeroUrl(video.youtubeUrl);
+  setStudioUrl(video.youtubeUrl);
+  setNaturalRule(formatSourcePrinciple("YouTube", video.plainEnglishRule));
+  setCanvasView("graph");
+  showToast(`Loaded "${video.title}" into Strategy Canvas`);
+  document
+    .getElementById("strategy-canvas-section")
+    ?.scrollIntoView({ behavior: "smooth", block: "start" });
 };
 
 const handleUrlExtract = (raw: string) => {
@@ -1621,7 +1644,12 @@ const handleUrlExtract = (raw: string) => {
  </div>
  </div>
 
- {/* Graph View vs Fine-Tune Inputs */}
+ <div className="mb-4">
+  <PopularYouTubePicker onSelectVideo={handleSelectYouTubeVideo} />
+</div>
+
+<div id="strategy-canvas-section" className="scroll-mt-24" />
+{/* Graph View vs Fine-Tune Inputs */}
  {canvasView === "graph" ? (
  <div className="rounded-2xl bg-dot-matrix border border-slate-800/90 p-4 sm:p-6 relative overflow-hidden">
  <svg
