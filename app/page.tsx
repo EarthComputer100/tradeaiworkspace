@@ -1645,7 +1645,14 @@ const handleUrlExtract = (raw: string) => {
  </div>
 
  <div className="mb-4">
-  <PopularYouTubePicker onSelectVideo={handleSelectYouTubeVideo} />
+  <PopularYouTubePicker
+    comfortVal={comfortVal}
+    onSelectVideo={handleSelectYouTubeVideo}
+    onOpenSandbox={(video) => {
+      handleSelectYouTubeVideo(video);
+      showToast(`Ready for Demo Sandbox review: "${video.title}"`);
+    }}
+  />
 </div>
 
 <div id="strategy-canvas-section" className="scroll-mt-24" />

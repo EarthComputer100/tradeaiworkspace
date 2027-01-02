@@ -177,13 +177,60 @@ export const POPULAR_STRATEGY_VIDEOS: PopularVideoStrategy[] = [
   },
 ];
 
+function computeScores(video: PopularVideoStrategy, comfortVal: number) {
+  // Map video drawdownPct & style into an approximate 10..95 comfort target
+  const baseTarget =
+    video.styleId === "breakout" ? 72 : video.styleId === "trend" ? 46 : 30;
+  const videoRiskTarget = Math.min(95, Math.max(10, baseTarget + (video.drawdownPct - 4) * 6));
+  const distance = Math.abs(comfortVal - videoRiskTarget);
+  const riskMatchPct = Math.round(Math.max(52, Math.min(99, 99 - distance * 0.65)));
+
+  // Static rule-clarity score (mirrors Arena clarityScore concept)
+  const clarityScore =
+    video.drawdownPct <= 3
+      ? 95
+      : video.styleId === "trend"
+      ? 93
+      : video.styleId === "reversal"
+      ? 91
+      : 88;
+
+  const marketFit =
+    video.styleId === "breakout"
+      ? "Breakout"
+      : video.styleId === "reversal" || video.styleId === "range"
+      ? "Ranging"
+      : "Trending";
+
+  return { riskMatchPct, clarityScore, marketFit };
+}
+
+function riskLabelFromComfort(comfortVal: number): string {
+  if (comfortVal < 38) return "Low Risk";
+  if (comfortVal < 68) return "Medium Risk";
+  return "High Risk";
+}
+
 interface PopularYouTubePickerProps {
+  comfortVal?: number;
   onSelectVideo: (video: PopularVideoStrategy) => void;
+  onOpenSandbox?: (video: PopularVideoStrategy) => void;
 }
 
 export function PopularYouTubePicker({
+  comfortVal = 50,
   onSelectVideo,
+  onOpenSandbox,
 }: PopularYouTubePickerProps) {
+  const scoredVideos = [...POPULAR_STRATEGY_VIDEOS]
+    .map((video) => ({
+      video,
+      ...computeScores(video, comfortVal),
+    }))
+    .sort((a, b) => b.riskMatchPct - a.riskMatchPct);
+
+  const activeRiskLabel = riskLabelFromComfort(comfortVal);
+
   return (
     <section className="rounded-2xl border border-slate-800/90 bg-[#070d19] p-5 sm:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
@@ -192,63 +239,97 @@ export function PopularYouTubePicker({
             ▶ Popular YouTube Strategies
           </span>
           <h2 className="mt-2 text-lg font-bold text-white">
-            Pick a Popular Video, Then Adjust on the Canvas
+            Pick a Popular Video, Then Test in Demo Sandbox
           </h2>
           <p className="text-xs text-slate-400">
-            Click any starter video below to pre-load its plain-English rule and tune every slider for your own robot.
+            Scores correlate rule clarity and risk alignment with your current{" "}
+            <span className="font-semibold text-cyan-300">{activeRiskLabel}</span>{" "}
+            comfort setting—not predicted returns.
           </p>
         </div>
         <span className="text-[11px] text-slate-500">
-          {POPULAR_STRATEGY_VIDEOS.length} curated starter strategies
+          Sorted by Risk Match · {scoredVideos.length} starter videos
         </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {POPULAR_STRATEGY_VIDEOS.map((video) => (
-          <div
-            key={video.id}
-            className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#0b1323] p-4 space-y-3 transition hover:border-cyan-500/50"
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">
-                  {video.tag}
-                </span>
-                <span className="font-mono text-[10px] text-slate-400">
-                  {video.duration}
-                </span>
-              </div>
-              <h3 className="text-sm font-semibold text-white leading-snug">
-                {video.title}
-              </h3>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                {video.summary}
-              </p>
-              <div className="text-[10px] font-mono text-slate-500">
-                EMA {video.fastPeriod}/{video.slowPeriod} · RSI({video.rsiPeriod}) · Alert {video.drawdownPct}%
-              </div>
-            </div>
+        {scoredVideos.map(({ video, riskMatchPct, clarityScore, marketFit }) => {
+          const matchColor =
+            riskMatchPct >= 88
+              ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+              : riskMatchPct >= 75
+              ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300"
+              : "border-amber-500/40 bg-amber-500/15 text-amber-300";
 
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => onSelectVideo(video)}
-                className="flex-1 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-3 py-2 text-[11px] font-bold text-slate-950 transition hover:opacity-90"
-              >
-                Load into Canvas →
-              </button>
-              <a
-                href={video.youtubeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-[11px] font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
-                title="Open video search on YouTube"
-              >
-                Watch ↗
-              </a>
+          return (
+            <div
+              key={video.id}
+              className="flex flex-col justify-between rounded-xl border border-slate-800 bg-[#0b1323] p-4 space-y-3 transition hover:border-cyan-500/50"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">
+                    {video.tag}
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    {video.duration}
+                  </span>
+                </div>
+
+                {/* Risk Match & Clarity Score Row */}
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                  <span className={`rounded border px-1.5 py-0.5 font-semibold ${matchColor}`}>
+                    Risk Match: {riskMatchPct}%
+                  </span>
+                  <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-300">
+                    Clarity: {clarityScore}
+                  </span>
+                  <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-slate-400">
+                    {marketFit}
+                  </span>
+                </div>
+
+                <h3 className="text-sm font-semibold text-white leading-snug">
+                  {video.title}
+                </h3>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  {video.summary}
+                </p>
+                <div className="text-[10px] font-mono text-slate-500">
+                  EMA {video.fastPeriod}/{video.slowPeriod} · RSI({video.rsiPeriod}) · Alert {video.drawdownPct}%
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectVideo(video)}
+                    className="flex-1 rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-3 py-2 text-[11px] font-bold text-slate-950 transition hover:opacity-90"
+                  >
+                    Load into Canvas →
+                  </button>
+                  <a
+                    href={video.youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-[11px] font-medium text-slate-300 transition hover:border-slate-500 hover:text-white"
+                    title="Open video search on YouTube"
+                  >
+                    Watch ↗
+                  </a>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => (onOpenSandbox ? onOpenSandbox(video) : onSelectVideo(video))}
+                  className="w-full rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-1.5 text-[10px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+                >
+                  Review &amp; Test in Demo Sandbox
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
