@@ -28,7 +28,7 @@ export function StrategyXRayCard({
   atrThreshold,
   drawdownPct,
   sourceLabel = "Imported Strategy Rule",
-  brokerDemoUrl = "https://www.icmarkets.com",
+  brokerDemoUrl = process.env.NEXT_PUBLIC_BROKER_DEMO_URL,
 }: StrategyXRayCardProps) {
   const isRsi = logicEngine === "rsi";
   const actualRule = isRsi
@@ -111,14 +111,16 @@ export function StrategyXRayCard({
           >
             Send to Arena
           </Link>
-          <a
-            href={brokerDemoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-3.5 py-2 text-xs font-bold text-[#050912] transition hover:opacity-90"
-          >
-            Open Broker Demo ↗
-          </a>
+          {brokerDemoUrl && (
+            <a
+              href={brokerDemoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-3.5 py-2 text-xs font-bold text-[#050912] transition hover:opacity-90"
+            >
+              Open Broker Demo ↗
+            </a>
+          )}
         </div>
       </div>
     </section>
