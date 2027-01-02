@@ -44,6 +44,29 @@
 
   export function ArenaClient() {
     const [modalOpen, setModalOpen] = useState(false);
+    type SortKey = "finalScore" | "netReturnPct" | "maxDrawdownPct" | "tradeCount";
+    type SortDir = "asc" | "desc";
+
+    const [sortKey, setSortKey] = useState<SortKey>("finalScore");
+    const [sortDir, setSortDir] = useState<SortDir>("desc");
+
+    const SORT_OPTIONS: { key: SortKey; label: string; defaultDir: SortDir }[] = [
+      { key: "finalScore", label: "Score", defaultDir: "desc" },
+      { key: "netReturnPct", label: "Return", defaultDir: "desc" },
+      { key: "maxDrawdownPct", label: "Max DD", defaultDir: "asc" },
+      { key: "tradeCount", label: "Trades", defaultDir: "desc" },
+    ];
+
+    const handleSort = (key: SortKey) => {
+      if (sortKey === key) {
+        setSortDir((d) => (d === "desc" ? "asc" : "desc"));
+      } else {
+        const option = SORT_OPTIONS.find((o) => o.key === key);
+        setSortKey(key);
+        setSortDir(option?.defaultDir ?? "desc");
+      }
+    };
+
     const [selectedPeriod, setSelectedPeriod] =
       useState<LeaderboardPeriod>("quarter");
 
@@ -187,6 +210,11 @@
       await loadLeaderboard();
     }
 
+    const sortedEntries = [...entries].sort((a, b) => {
+      const diff = Number(a[sortKey]) - Number(b[sortKey]);
+      return sortDir === "asc" ? diff : -diff;
+    });
+
     return (
       <main className="min-h-screen bg-[#060b14] text-slate-100">
         <div className="mx-auto max-w-6xl px-4 py-10 space-y-8">
@@ -319,6 +347,32 @@
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="text-slate-400">Sort by:</span>
+                {SORT_OPTIONS.map((opt) => {
+                  const active = sortKey === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => handleSort(opt.key)}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition ${
+                        active
+                          ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
+                          : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500 hover:text-white"
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      {active && (
+                        <span className="font-mono text-[10px]">
+                          {sortDir === "desc" ? "↓" : "↑"}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
@@ -326,14 +380,34 @@
                       <th className="py-2.5 pr-3">Rank</th>
                       <th className="py-2.5 pr-3">Trader / Strategy</th>
                       <th className="py-2.5 pr-3">Preset</th>
-                      <th className="py-2.5 pr-3 text-right">Return</th>
-                      <th className="py-2.5 pr-3 text-right">Max DD</th>
-                      <th className="py-2.5 pr-3 text-right">Trades</th>
-                      <th className="py-2.5 text-right">Score</th>
+                      <th
+                        onClick={() => handleSort("netReturnPct")}
+                        className="py-2.5 pr-3 text-right cursor-pointer select-none hover:text-white"
+                      >
+                        Return {sortKey === "netReturnPct" ? (sortDir === "desc" ? "↓" : "↑") : ""}
+                      </th>
+                      <th
+                        onClick={() => handleSort("maxDrawdownPct")}
+                        className="py-2.5 pr-3 text-right cursor-pointer select-none hover:text-white"
+                      >
+                        Max DD {sortKey === "maxDrawdownPct" ? (sortDir === "desc" ? "↓" : "↑") : ""}
+                      </th>
+                      <th
+                        onClick={() => handleSort("tradeCount")}
+                        className="py-2.5 pr-3 text-right cursor-pointer select-none hover:text-white"
+                      >
+                        Trades {sortKey === "tradeCount" ? (sortDir === "desc" ? "↓" : "↑") : ""}
+                      </th>
+                      <th
+                        onClick={() => handleSort("finalScore")}
+                        className="py-2.5 text-right cursor-pointer select-none hover:text-white"
+                      >
+                        Score {sortKey === "finalScore" ? (sortDir === "desc" ? "↓" : "↑") : ""}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">
-                    {entries.map((row) => (
+                    {sortedEntries.map((row) => (
                       <tr key={row.id} className="hover:bg-slate-900/50">
                         <td className="py-3 pr-3 font-mono font-bold text-emerald-400">
                           #{row.rank}
