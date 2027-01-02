@@ -412,7 +412,12 @@ const handleUrlExtract = (raw: string) => {
  }
 
  if (/^https?:\/\//i.test(trimmed)) {
- showToast("Direct scraping isn't enabled for custom links yet. Copy the video transcript or rules and paste them into the Plain English box below.");
+ showToast("Pick a starter template below or paste your own strategy notes into the notes box.");
+ const box = document.getElementById("byo-notes-box") as HTMLTextAreaElement | null;
+ if (box) {
+ box.scrollIntoView({ behavior: "smooth", block: "center" });
+ window.setTimeout(() => box.focus(), 350);
+ }
  return;
  }
 
@@ -426,7 +431,7 @@ const handleUrlExtract = (raw: string) => {
  if (lower.includes("gold") || lower.includes("xau")) setMarketId("gold");
  else if (lower.includes("forex") || lower.includes("eur")) setMarketId("forex");
  else if (lower.includes("crypto") || lower.includes("btc")) setMarketId("crypto");
- else if (lower.includes("stock") || lower.includes("nvda")) setMarketId("stocks");
+ else if (/\b(stock|aapl|apple|nvda|nvidia|tsla|tesla|msft|microsoft)\b/.test(lower)) setMarketId("stocks");
  else if (lower.includes("nas") || lower.includes("index")) setMarketId("indices");
 
  const tfMatch = sourceText.match(/\b(M5|M15|M30|H1|H4|D1)\b/i);

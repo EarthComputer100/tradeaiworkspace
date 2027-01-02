@@ -463,6 +463,7 @@ export function PopularYouTubePicker({
         </div>
 
         <textarea
+          id="byo-notes-box"
           value={userNotes}
           onChange={(e) => setUserNotes(e.target.value)}
           rows={2}
