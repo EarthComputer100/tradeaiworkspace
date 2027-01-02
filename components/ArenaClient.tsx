@@ -1,4 +1,4 @@
-﻿  "use client";
+  "use client";
 
   import { useEffect, useState } from "react";
   import Link from "next/link";
@@ -7,10 +7,13 @@
     ACTIVE_CHALLENGE,
     ArenaLeaderboardEntry,
     ArenaPresetId,
-    SAMPLE_LEADERBOARD,
   } from "@/lib/arena-config";
   import { ArenaSubmitModal } from "@/components/ArenaSubmitModal";
   import { FavoriteAssetsCard } from "@/components/FavoriteAssetsCard";
+  import {
+    LUCKY_DRAW_BONUSES,
+    SIMULATED_ARENA_PLAYERS,
+  } from "@/lib/arena-seed-data";
 
   const PRESET_LABELS: Record<ArenaPresetId, string> = {
     gold_macd_30m_10m: "Short-Term Intraday",
@@ -39,8 +42,23 @@
 
   export function ArenaClient() {
     const [modalOpen, setModalOpen] = useState(false);
+    const fallbackEntries: ArenaLeaderboardEntry[] =
+      SIMULATED_ARENA_PLAYERS.map((p) => ({
+        id: p.id,
+        rank: p.rank,
+        displayName: `${p.displayName} (${p.region})`,
+        strategyName: `${p.robotName} • ${p.symbol}`,
+        presetLabel: `${p.strategyType} · ${p.holdingDuration}`,
+        netReturnPct: p.historicalReturnPct,
+        maxDrawdownPct: p.maxDrawdownPct,
+        consistencyScore: p.clarityScore,
+        tradeCount: 24 + p.rank * 3,
+        finalScore: p.clarityScore,
+        badge: badgeForRank(p.rank),
+      }));
+
     const [entries, setEntries] =
-      useState<ArenaLeaderboardEntry[]>(SAMPLE_LEADERBOARD);
+      useState<ArenaLeaderboardEntry[]>(fallbackEntries);
     const [isLiveData, setIsLiveData] = useState(false);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -56,7 +74,7 @@
         .limit(50);
 
       if (error || !data || data.length === 0) {
-        setEntries(SAMPLE_LEADERBOARD);
+        setEntries(fallbackEntries);
         setIsLiveData(false);
         return;
       }
@@ -246,7 +264,7 @@
                 <h2 className="text-lg font-semibold text-white">
                   Founding Leaderboard{" "}
                   <span className="text-xs font-normal text-slate-400">
-                    ({isLiveData ? "Live Supabase" : "Sample Preview"})
+                    ({isLiveData ? "Live Supabase" : "Simulated Replay Preview (10)"})
                   </span>
                 </h2>
                 <span className="text-xs text-slate-400">
@@ -370,6 +388,43 @@
               <div className="text-[11px] text-slate-400">Eligible Ranks</div>
               <div className="text-sm font-semibold text-amber-300">#4 and below</div>
             </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {LUCKY_DRAW_BONUSES.map((bonus) => (
+              <div
+                key={bonus.id}
+                className="rounded-lg border border-slate-800 bg-slate-950/80 p-3 flex flex-col justify-between gap-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold text-slate-400">
+                    #{bonus.slot} · {bonus.tier}
+                  </span>
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                      bonus.status === "Claimed"
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-amber-500/15 text-amber-300"
+                    }`}
+                  >
+                    {bonus.status}
+                  </span>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-white">
+                    {bonus.title}
+                  </div>
+                  <div className="text-[11px] text-cyan-300 font-medium mt-0.5">
+                    {bonus.reward}
+                  </div>
+                </div>
+                <div className="text-[10px] text-slate-400 truncate">
+                  {bonus.status === "Claimed"
+                    ? `Winner: ${bonus.winnerAlias}`
+                    : `Featured: ${bonus.winnerAlias}`}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
