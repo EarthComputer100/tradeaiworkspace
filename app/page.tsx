@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { StrategyXRayCard } from "@/components/StrategyXRayCard";
 
 import { RegionalSelectorModal } from "@/components/workspace/RegionalSelectorModal";
@@ -337,7 +338,12 @@ export default function TradeaiWorkSpaceStudio() {
  showToast(`Loaded "${customRobotName || "TradeAI_Strategy"}" preset`);
  };
 
- const handleUrlExtract = (raw: string) => {
+ const formatSourcePrinciple = (sourceLabel: string, principle: string) => {
+  const clean = principle.trim().replace(/\s+/g, " ");
+  return `[${sourceLabel}] Principle: ${clean}`;
+};
+
+const handleUrlExtract = (raw: string) => {
  const trimmed = raw.trim();
  if (!trimmed) {
  showToast("Paste a YouTube link or strategy description to extract rules.");
@@ -385,7 +391,7 @@ export default function TradeaiWorkSpaceStudio() {
  return;
  }
 
- setNaturalRule(trimmed);
+ setNaturalRule(formatSourcePrinciple("Pasted Principle", trimmed));
  handleParseNaturalRule(trimmed);
  };
 
@@ -1593,7 +1599,11 @@ export default function TradeaiWorkSpaceStudio() {
  </div>
  <div className="flex items-center gap-3 flex-1 max-w-xl">
  <span className="text-[11px] font-medium text-emerald-300 whitespace-nowrap"> Protect Me More</span>
- <input
+ <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider">
+              <span className={comfortVal < 38 ? "text-emerald-400" : "text-slate-500"}>Low Risk</span>
+              <span className={comfortVal >= 38 && comfortVal < 68 ? "text-amber-300" : "text-slate-500"}>Medium Risk</span>
+              <span className={comfortVal >= 68 ? "text-rose-400" : "text-slate-500"}>High Risk</span>
+            </div><input
  type="range"
  min={10}
  max={95}
@@ -1685,7 +1695,36 @@ export default function TradeaiWorkSpaceStudio() {
  <h3 className="text-sm font-bold text-white">{n.title}</h3>
  <div className="text-xs font-mono text-cyan-200 font-semibold">{n.metric}</div>
  <p className="text-[11px] text-slate-400 leading-snug">{n.sub}</p>
- </div>
+            {n.key === "safety" && (
+              <div className="pt-2 space-y-1">
+                <input
+                  type="range"
+                  min={1}
+                  max={15}
+                  step={1}
+                  value={drawdownPct}
+                  onChange={(e) => setDrawdownPct(Number(e.target.value))}
+                  aria-label="Drawdown risk warning trigger percentage"
+                  className="w-full accent-rose-400 cursor-pointer"
+                />
+                <div className="flex justify-between text-[9px] font-mono text-slate-500">
+                  <span>1%</span>
+                  <span>Alert at {drawdownPct}%</span>
+                  <span>15%</span>
+                </div>
+              </div>
+            )}
+            {n.key === "action" && (
+              <div className="pt-2">
+                <Link
+                  href="/pricing?addon=vps"
+                  className="inline-flex w-full items-center justify-center rounded-lg border border-cyan-400/50 bg-cyan-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-300 transition hover:bg-cyan-500/20 hover:text-white"
+                >
+                  Use 24/7 VPS →
+                </Link>
+              </div>
+            )}
+          </div>
  </div>
  ))}
  </div>
@@ -1714,6 +1753,26 @@ export default function TradeaiWorkSpaceStudio() {
  className="w-full rounded-lg bg-[#050912] border border-slate-700 px-3 py-2 text-xs font-mono text-white"
  />
  </div>
+          <div className="rounded-xl bg-[#0b1323] border border-slate-800 p-3.5 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-medium text-slate-300">RSI Pullback Period</label>
+              <span className="text-[11px] font-mono font-bold text-cyan-300">RSI({rsiPeriod})</span>
+            </div>
+            <input
+              type="range"
+              min={7}
+              max={28}
+              step={1}
+              value={rsiPeriod}
+              onChange={(e) => setRsiPeriod(Number(e.target.value))}
+              className="w-full accent-cyan-400 cursor-pointer"
+            />
+            <div className="flex justify-between text-[10px] text-slate-500">
+              <span>7 (Fast)</span>
+              <span>14</span>
+              <span>28 (Calm)</span>
+            </div>
+          </div>
  <div className="rounded-xl bg-[#0b1323] border border-slate-800 p-3.5 space-y-1.5">
  <label className="text-xs font-medium text-slate-300 block">Slow Trend Baseline</label>
  <input
