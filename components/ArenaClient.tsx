@@ -11,8 +11,10 @@
   import { ArenaSubmitModal } from "@/components/ArenaSubmitModal";
   import { FavoriteAssetsCard } from "@/components/FavoriteAssetsCard";
   import {
+    HISTORICAL_LEADERBOARDS,
+    LeaderboardPeriod,
     LUCKY_DRAW_BONUSES,
-    SIMULATED_ARENA_PLAYERS,
+    PERIOD_META,
   } from "@/lib/arena-seed-data";
 
   const PRESET_LABELS: Record<ArenaPresetId, string> = {
@@ -42,8 +44,13 @@
 
   export function ArenaClient() {
     const [modalOpen, setModalOpen] = useState(false);
-    const fallbackEntries: ArenaLeaderboardEntry[] =
-      SIMULATED_ARENA_PLAYERS.map((p) => ({
+    const [selectedPeriod, setSelectedPeriod] =
+      useState<LeaderboardPeriod>("quarter");
+
+    const buildPeriodEntries = (
+      period: LeaderboardPeriod
+    ): ArenaLeaderboardEntry[] =>
+      HISTORICAL_LEADERBOARDS[period].map((p) => ({
         id: p.id,
         rank: p.rank,
         displayName: `${p.displayName} (${p.region})`,
@@ -52,13 +59,14 @@
         netReturnPct: p.historicalReturnPct,
         maxDrawdownPct: p.maxDrawdownPct,
         consistencyScore: p.clarityScore,
-        tradeCount: 24 + p.rank * 3,
+        tradeCount: p.tradeCount,
         finalScore: p.clarityScore,
         badge: badgeForRank(p.rank),
       }));
 
-    const [entries, setEntries] =
-      useState<ArenaLeaderboardEntry[]>(fallbackEntries);
+    const [entries, setEntries] = useState<ArenaLeaderboardEntry[]>(() =>
+      buildPeriodEntries("quarter")
+    );
     const [isLiveData, setIsLiveData] = useState(false);
     const [statusMessage, setStatusMessage] = useState<string | null>(null);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -74,7 +82,7 @@
         .limit(50);
 
       if (error || !data || data.length === 0) {
-        setEntries(fallbackEntries);
+        setEntries(buildPeriodEntries(selectedPeriod));
         setIsLiveData(false);
         return;
       }
@@ -267,9 +275,34 @@
                     ({isLiveData ? "Live Supabase" : "Simulated Replay Preview (10)"})
                   </span>
                 </h2>
-                <span className="text-xs text-slate-400">
-                  Min {ACTIVE_CHALLENGE.minTrades} qualifying trades
-                </span>
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px]">
+                    {(["week", "month", "quarter"] as LeaderboardPeriod[]).map(
+                      (period) => (
+                        <button
+                          key={period}
+                          type="button"
+                          onClick={() => {
+                            setSelectedPeriod(period);
+                            if (!isLiveData) {
+                              setEntries(buildPeriodEntries(period));
+                            }
+                          }}
+                          className={`rounded-md px-2.5 py-1 font-medium transition ${
+                            selectedPeriod === period
+                              ? "bg-emerald-500 text-slate-950"
+                              : "text-slate-300 hover:text-white"
+                          }`}
+                        >
+                          {PERIOD_META[period].label}
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <span className="hidden sm:inline text-xs text-slate-400">
+                    {PERIOD_META[selectedPeriod].window}
+                  </span>
+                </div>
               </div>
 
               <div className="overflow-x-auto">
