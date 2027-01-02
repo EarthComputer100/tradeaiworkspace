@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -123,6 +123,21 @@ const TOPUPS = [
 ];
 
 export default function PricingPage() {
+  const [highlightVps, setHighlightVps] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("addon") === "vps" || window.location.hash === "#vps-addon") {
+      setHighlightVps(true);
+      const timer = window.setTimeout(() => {
+        const el = document.getElementById("vps-addon");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 120);
+      return () => window.clearTimeout(timer);
+    }
+  }, []);
  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
 
  useEffect(() => {
@@ -312,7 +327,12 @@ export default function PricingPage() {
      {ADD_ONS.map((addon) => (
        <div
          key={addon.name}
-         className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/60 p-6"
+         id={addon.name === "Managed Cloud VPS" ? "vps-addon" : undefined}
+         className={`flex flex-col justify-between rounded-2xl border bg-slate-900/60 p-6 scroll-mt-24 transition ${
+           addon.name === "Managed Cloud VPS" && highlightVps
+             ? "border-cyan-400 ring-2 ring-cyan-400/40 shadow-lg shadow-cyan-500/10"
+             : "border-slate-800"
+         }`}
        >
          <div>
            <span className="inline-block rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
